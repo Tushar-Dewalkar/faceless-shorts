@@ -48,12 +48,24 @@ export default function StudioClient({ initialAuthorized }: { initialAuthorized:
     setWorker(data.worker || { online: false, lastSeen: null });
   }, [authorized]);
 
+  const hasActiveJob = jobs.some((j) => j.status !== 'ready' && j.status !== 'failed');
+
   useEffect(() => {
     if (!authorized) return;
     refreshJobs();
-    const timer = setInterval(refreshJobs, 4000);
-    return () => clearInterval(timer);
-  }, [authorized, refreshJobs]);
+    const intervalMs = hasActiveJob ? 5000 : 30000;
+    const timer = setInterval(() => {
+      if (!document.hidden) refreshJobs();
+    }, intervalMs);
+    const onVis = () => {
+      if (!document.hidden) refreshJobs();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [authorized, hasActiveJob, refreshJobs]);
 
   async function handleUnlock(e: React.FormEvent) {
     e.preventDefault();

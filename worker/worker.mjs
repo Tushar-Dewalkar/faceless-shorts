@@ -199,7 +199,7 @@ async function heartbeat() {
 
 console.log(`[worker] Faceless Shorts PC Worker polling ${APP_URL}`);
 await heartbeat();
-setInterval(heartbeat, 15_000);
+setInterval(heartbeat, 30_000);
 
 while (true) {
   try {
@@ -211,5 +211,5 @@ while (true) {
   } catch (err) {
     console.error('[worker] poll error:', err.message);
   }
-  await new Promise((r) => setTimeout(r, 5000));
+  await new Promise((r) => setTimeout(r, 12_000));
 }
