@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { put } from '@vercel/blob/client';
 import { buildScript, buildShotsCode } from './templates.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -86,18 +85,26 @@ function copyDir(src, dst) {
   }
 }
 
-async function uploadToBlob(pathname, localFile, contentType) {
-  const { clientToken } = await api('/api/worker/upload-token', {
+async function uploadToStorage(pathname, localFile, contentType) {
+  const { signedUrl, publicUrl } = await api('/api/worker/upload-token', {
     method: 'POST',
     body: JSON.stringify({ pathname, contentType }),
   });
   const buf = fs.readFileSync(localFile);
-  const res = await put(pathname, buf, {
-    access: 'public',
-    token: clientToken,
-    contentType,
+  const res = await fetch(signedUrl, {
+    method: 'PUT',
+    headers: {
+      'content-type': contentType,
+      'cache-control': 'max-age=31536000',
+      'x-upsert': 'true',
+    },
+    body: buf,
   });
-  return res.url;
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Storage upload failed (${res.status}): ${errText}`);
+  }
+  return publicUrl;
 }
 
 async function report(id, patch) {
@@ -159,12 +166,12 @@ async function processJob(job) {
     await report(job.id, {
       status: 'uploading',
       progress: 90,
-      stepLabel: 'Uploading MP4 to Vercel Blob for mobile download...',
+      stepLabel: 'Uploading MP4 to cloud storage for mobile download...',
     });
-    const videoUrl = await uploadToBlob(`videos/${job.id}.mp4`, outMp4, 'video/mp4');
+    const videoUrl = await uploadToStorage(`videos/${job.id}.mp4`, outMp4, 'video/mp4');
     let coverUrl;
     if (coverFiles.length) {
-      coverUrl = await uploadToBlob(`covers/${job.id}.jpg`, path.join(coverDir, coverFiles[0]), 'image/jpeg');
+      coverUrl = await uploadToStorage(`covers/${job.id}.jpg`, path.join(coverDir, coverFiles[0]), 'image/jpeg');
     }
 
     await report(job.id, {

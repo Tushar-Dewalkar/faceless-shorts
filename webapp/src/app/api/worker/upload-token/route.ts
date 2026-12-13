@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
 import { isAuthorizedWorker } from '@/lib/auth';
+import { createSignedMediaUpload } from '@/lib/blob-store';
 
 export async function POST(req: Request) {
   if (!isAuthorizedWorker(req)) {
@@ -14,12 +14,6 @@ export async function POST(req: Request) {
   if (!pathname || (!pathname.startsWith('videos/') && !pathname.startsWith('covers/'))) {
     return NextResponse.json({ error: 'Invalid pathname' }, { status: 400 });
   }
-  const clientToken = await generateClientTokenFromReadWriteToken({
-    pathname,
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    allowedContentTypes: ['video/mp4', 'image/jpeg'],
-    maximumSizeInBytes: 250 * 1024 * 1024,
-  });
-  return NextResponse.json({ clientToken });
+  const upload = await createSignedMediaUpload(pathname);
+  return NextResponse.json(upload);
 }
