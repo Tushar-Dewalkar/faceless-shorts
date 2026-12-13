@@ -51,20 +51,31 @@ if (fs.existsSync(wingetFfmpeg) && !process.env.PATH?.includes(wingetFfmpeg)) {
   process.env.PATH = `${wingetFfmpeg};${process.env.PATH || ''}`;
 }
 
-async function api(route, opts = {}) {
-  const res = await fetch(`${APP_URL}${route}`, {
-    ...opts,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-worker-secret': SECRET,
-      ...(opts.headers || {}),
-    },
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`API ${route} failed (${res.status}): ${text}`);
+async function api(route, opts = {}, retries = 3) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(`${APP_URL}${route}`, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-worker-secret': SECRET,
+          ...(opts.headers || {}),
+        },
+      });
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`API ${route} failed (${res.status}): ${text}`);
+      }
+      return res.json();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      }
+    }
   }
-  return res.json();
+  throw lastErr;
 }
 
 function run(cmd, args, cwd) {
@@ -108,10 +119,20 @@ async function uploadToStorage(pathname, localFile, contentType) {
 }
 
 async function report(id, patch) {
-  await api('/api/worker/progress', {
-    method: 'POST',
-    body: JSON.stringify({ id, ...patch }),
-  });
+  const isFinal = patch.status === 'ready' || patch.status === 'failed';
+  try {
+    await api(
+      '/api/worker/progress',
+      {
+        method: 'POST',
+        body: JSON.stringify({ id, ...patch }),
+      },
+      isFinal ? 5 : 2,
+    );
+  } catch (err) {
+    if (isFinal) throw err;
+    console.warn(`[worker] non-fatal progress update warning (${patch.status}):`, err.message);
+  }
 }
 
 async function processJob(job) {
