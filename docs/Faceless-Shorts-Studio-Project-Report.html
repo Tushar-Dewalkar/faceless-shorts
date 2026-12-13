@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Faceless Shorts Studio — Complete Project Report</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --cyan: #0891b2;
+      --cyan-soft: #ecfeff;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    @page {
+      size: A4;
+      margin: 12mm 13mm;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: #eef2f7;
+      line-height: 1.52;
+      font-size: 13px;
+    }
+
+    .page-wrap {
+      max-width: 900px;
+      margin: 24px auto;
+      background: var(--bg);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.1);
+      padding: 36px 40px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .page-wrap {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+        border-radius: 0;
+      }
+    }
+
+    /* Cover Banner */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 52%, #0f172a 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 32px 34px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      right: -60px;
+      top: -80px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(124, 58, 237, 0.15) 45%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      margin: 0 0 10px 0;
+      font-size: 29px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .grad-text {
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #34d399);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero p {
+      margin: 0 0 18px 0;
+      color: #cbd5e1;
+      font-size: 14px;
+      max-width: 700px;
+    }
+
+    .hero-meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .meta-pill {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 9px 12px;
+    }
+
+    .meta-pill .label {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+
+    .meta-pill .val {
+      font-size: 11px;
+      font-weight: 600;
+      color: #f8fafc;
+      overflow-wrap: break-word;
+      word-break: normal;
+      line-height: 1.35;
+    }
+
+    /* Headings */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 26px 0 12px 0;
+      padding-bottom: 7px;
+      border-bottom: 2px solid var(--border);
+      break-after: avoid;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .sec-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .c-blue { color: var(--blue); }
+    .c-purple { color: var(--purple); }
+    .c-emerald { color: var(--emerald); }
+    .c-amber { color: var(--amber); }
+    .c-rose { color: var(--rose); }
+    .c-cyan { color: var(--cyan); }
+
+    .bg-blue { background: var(--blue); }
+    .bg-purple { background: var(--purple); }
+    .bg-emerald { background: var(--emerald); }
+    .bg-amber { background: var(--amber); }
+    .bg-rose { background: var(--rose); }
+    .bg-cyan { background: var(--cyan); }
+
+    /* Highlight Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+      break-inside: avoid;
+    }
+
+    .stat-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 13px;
+      background: var(--surface);
+    }
+
+    .stat-card .big {
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .stat-card .desc {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: 12px;
+      padding: 12px 15px;
+      margin: 12px 0;
+      border-left: 4px solid;
+      break-inside: avoid;
+    }
+
+    .callout-blue { background: var(--blue-soft); border-color: var(--blue); }
+    .callout-emerald { background: var(--emerald-soft); border-color: var(--emerald); }
+    .callout-amber { background: var(--amber-soft); border-color: var(--amber); }
+    .callout-purple { background: var(--purple-soft); border-color: var(--purple); }
+
+    .callout strong { display: block; margin-bottom: 3px; font-size: 13px; }
+
+    /* Cards Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 15px;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tag-blue { background: var(--blue-soft); color: var(--blue); }
+    .tag-purple { background: var(--purple-soft); color: var(--purple); }
+    .tag-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-amber { background: var(--amber-soft); color: var(--amber); }
+    .tag-rose { background: var(--rose-soft); color: var(--rose); }
+    .tag-cyan { background: var(--cyan-soft); color: var(--cyan); }
+
+    ul.clean {
+      margin: 6px 0 0 0;
+      padding-left: 17px;
+    }
+
+    ul.clean li {
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+
+    code {
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* SVG Diagram Containers */
+    .diagram-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: #ffffff;
+      margin: 12px 0 16px 0;
+      break-inside: avoid;
+    }
+
+    .diagram-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+      margin-bottom: 8px;
+    }
+
+    /* Style Gallery */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .style-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+
+    .style-img-wrap {
+      background: #0b1020;
+      aspect-ratio: 16 / 9;
+      padding: 4px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .style-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .style-body {
+      padding: 11px 13px;
+    }
+
+    .style-body p {
+      margin: 5px 0 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 12px;
+      break-inside: avoid;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    tr:nth-child(even) td {
+      background: #fafafa;
+    }
+
+    pre.tree {
+      margin: 6px 0;
+      padding: 10px 13px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 12px;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 10px;
+      line-height: 1.36;
+      white-space: pre-wrap;
+      word-break: normal;
+      break-inside: avoid;
+    }
+
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+
+    .footer-note {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--subtle);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+
+    <!-- COVER BANNER -->
+    <section class="hero">
+      <span class="hero-kicker">Project Architecture &amp; Technical Handover Report</span>
+      <h1><span class="grad-text">Faceless Shorts Studio</span><br/>Mobile-Controlled Animated Video Engine</h1>
+      <p>
+        An end-to-end automated system that turns a short topic prompt from a mobile browser into a
+        <strong>1080&times;1920 vertical animated MP4 Short</strong> &mdash; complete with AI voiceover, word-synced captions,
+        procedural sound effects, background music, and optional YouTube upload &mdash; rendered <strong>100% locally at $0 API cost</strong>.
+      </p>
+      <div class="hero-meta">
+        <div class="meta-pill">
+          <span class="label">Live Mobile Webapp (Vercel)</span>
+          <span class="val">https://faceless-shorts-studio-rose.vercel.app</span>
+        </div>
+        <div class="meta-pill">
+          <span class="label">Public GitHub Repository</span>
+          <span class="val">github.com/Tushar-Dewalkar/faceless-shorts</span>
+        </div>
+        <div class="meta-pill">
+          <span class="label">Output Spec &amp; Cost</span>
+          <span class="val">1080&times;1920 MP4 (30 fps) &bull; $0 Rendering Cost</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- KEY METRICS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="big c-blue">6 Styles</div>
+        <div class="desc">3 Two-Dimensional + 3 Three-Dimensional visual engines</div>
+      </div>
+      <div class="stat-card">
+        <div class="big c-purple">5 Voices</div>
+        <div class="desc">Offline Kokoro-82M neural voices in US &amp; UK English</div>
+      </div>
+      <div class="stat-card">
+        <div class="big c-emerald">4 Durations</div>
+        <div class="desc">20s Quick Hook, 35s Sweet Spot, 45s Explainer, 60s Story</div>
+      </div>
+      <div class="stat-card">
+        <div class="big c-rose">$0 / Video</div>
+        <div class="desc">No paid video, image, or TTS cloud API subscriptions needed</div>
+      </div>
+    </div>
+
+    <!-- SECTION 1: WHAT THIS PROJECT IS -->
+    <div class="sec-head">
+      <span class="sec-num bg-blue">1</span>
+      <h2>What This Project Does <span class="c-blue">(In Plain English)</span></h2>
+    </div>
+    <p>
+      Normally, creating narrated vertical videos (YouTube Shorts, Instagram Reels, TikToks) requires writing a script,
+      recording audio, editing keyframes in video software, animating captions word-by-word, and mixing sound effects.
+      <strong>Faceless Shorts Studio</strong> replaces that entire workflow with code, split cleanly into two cooperating halves:
+    </p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-top">
+          <h3 class="c-blue">Part A: Cloud Remote Control (Vercel)</h3>
+          <span class="tag tag-blue">Always Online 24/7</span>
+        </div>
+        <p>
+          A mobile-friendly Next.js web app hosted on Vercel. From any phone, you sign in with a PIN, enter a
+          <strong>Topic</strong>, choose <strong>Duration</strong>, <strong>Style</strong>, and <strong>Voice</strong>,
+          watch live rendering progress, and preview or download finished MP4 files.
+        </p>
+      </div>
+      <div class="card">
+        <div class="card-top">
+          <h3 class="c-emerald">Part B: Local PC Render Engine (Windows)</h3>
+          <span class="tag tag-emerald">Runs on Your Computer</span>
+        </div>
+        <p>
+          A lightweight Node.js worker (<code>worker/worker.mjs</code>) on your PC polls the Vercel queue every 5 seconds.
+          When a job arrives, it generates narration, word timestamps, 2D/3D frames in headless Chrome, and encodes the MP4 via FFmpeg,
+          then uploads it to Vercel Blob.
+        </p>
+      </div>
+    </div>
+
+    <div class="callout callout-amber">
+      <strong class="c-amber">Important Operational Rule (Laptop On vs. Shut Down)</strong>
+      Because heavy rendering (Kokoro AI voice, Whisper speech timing, Three.js WebGL/Canvas frames, and FFmpeg encoding) runs on your PC rather than inside Vercel serverless functions:
+      if your laptop is shut down, the webapp still opens on your phone so you can download finished videos or queue new jobs &mdash;
+      queued jobs automatically start rendering as soon as your laptop turns back on and <code>worker.mjs</code> is started.
+    </div>
+
+    <!-- SECTION 2: GRAPHIC 1 - ARCHITECTURE -->
+    <div class="sec-head">
+      <span class="sec-num bg-purple">2</span>
+      <h2>System Architecture <span class="c-purple">(How Cloud &amp; PC Communicate)</span></h2>
+    </div>
+
+    <div class="diagram-box">
+      <div class="diagram-title">Figure 1 &mdash; Hybrid Cloud Control + Local Render Architecture</div>
+      <svg viewBox="0 0 860 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="System Architecture Diagram">
+        <defs>
+          <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+          <marker id="arrowPurple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+          </marker>
+        </defs>
+
+        <!-- Background Zones -->
+        <rect x="8" y="8" width="540" height="304" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="5,4"/>
+        <text x="22" y="28" font-size="11" font-weight="700" fill="#475569">CLOUD LAYER (VERCEL &bull; 24/7 AVAILABLE)</text>
+
+        <rect x="564" y="8" width="288" height="304" rx="14" fill="#ecfdf5" stroke="#6ee7b7" stroke-dasharray="5,4"/>
+        <text x="578" y="28" font-size="11" font-weight="700" fill="#047857">LOCAL WINDOWS PC WORKER</text>
+
+        <!-- Phone Node -->
+        <rect x="24" y="76" width="142" height="156" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+        <text x="95" y="102" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">Phone / Browser</text>
+        <text x="95" y="122" text-anchor="middle" font-size="10.5" fill="#334155">1. Enter PIN (fs_pass)</text>
+        <text x="95" y="140" text-anchor="middle" font-size="10.5" fill="#334155">2. Topic &amp; Duration</text>
+        <text x="95" y="158" text-anchor="middle" font-size="10.5" fill="#334155">3. Style &amp; AI Voice</text>
+        <text x="95" y="176" text-anchor="middle" font-size="10.5" fill="#334155">4. Live Progress Poll</text>
+        <text x="95" y="194" text-anchor="middle" font-size="10.5" font-weight="700" fill="#059669">5. Download MP4</text>
+
+        <!-- Vercel App Node -->
+        <rect x="210" y="54" width="164" height="198" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+        <text x="292" y="78" text-anchor="middle" font-size="13" font-weight="800" fill="#6d28d9">Next.js 16 Studio</text>
+        <text x="292" y="96" text-anchor="middle" font-size="10.5" fill="#334155">/api/auth (PIN cookie)</text>
+        <text x="292" y="114" text-anchor="middle" font-size="10.5" fill="#334155">/api/jobs (create/list)</text>
+        <text x="292" y="132" text-anchor="middle" font-size="10.5" fill="#334155">/api/worker/heartbeat</text>
+        <text x="292" y="150" text-anchor="middle" font-size="10.5" fill="#334155">/api/worker/next</text>
+        <text x="292" y="168" text-anchor="middle" font-size="10.5" fill="#334155">/api/worker/progress</text>
+        <text x="292" y="186" text-anchor="middle" font-size="10.5" fill="#334155">/api/worker/upload-token</text>
+        <text x="292" y="212" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3aed">Auth: APP_PASSCODE &amp;</text>
+        <text x="292" y="226" text-anchor="middle" font-size="10" font-weight="700" fill="#7c3aed">x-worker-secret</text>
+
+        <!-- Vercel Blob Node -->
+        <rect x="412" y="76" width="122" height="156" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <text x="473" y="102" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309">Vercel Blob</text>
+        <text x="473" y="126" text-anchor="middle" font-size="10.5" fill="#334155">jobs/&lt;id&gt;.json</text>
+        <text x="473" y="146" text-anchor="middle" font-size="10.5" fill="#334155">worker/heartbeat.json</text>
+        <text x="473" y="166" text-anchor="middle" font-size="10.5" fill="#334155">covers/&lt;id&gt;.jpg</text>
+        <text x="473" y="186" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">videos/&lt;id&gt;.mp4</text>
+        <text x="473" y="208" text-anchor="middle" font-size="9.5" fill="#64748b">(Up to 250 MB client</text>
+        <text x="473" y="220" text-anchor="middle" font-size="9.5" fill="#64748b">direct upload token)</text>
+
+        <!-- Worker PC Node -->
+        <rect x="582" y="48" width="252" height="244" rx="14" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+        <text x="708" y="72" text-anchor="middle" font-size="13" font-weight="800" fill="#047857">worker/worker.mjs (Node 22)</text>
+        <text x="708" y="90" text-anchor="middle" font-size="10" fill="#059669">Heartbeat every 15s &bull; Queue poll every 5s</text>
+
+        <rect x="598" y="102" width="220" height="28" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+        <text x="708" y="120" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">templates.mjs &rarr; script.json + shots.js</text>
+
+        <rect x="598" y="138" width="220" height="28" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/>
+        <text x="708" y="156" text-anchor="middle" font-size="11" font-weight="600" fill="#5b21b6">Python: Kokoro-82M TTS &amp; Whisper</text>
+
+        <rect x="598" y="174" width="220" height="28" rx="6" fill="#ecfeff" stroke="#67e8f9"/>
+        <text x="708" y="192" text-anchor="middle" font-size="11" font-weight="600" fill="#0e7490">mix.py (NumPy/SciPy SFX &amp; Music)</text>
+
+        <rect x="598" y="210" width="220" height="28" rx="6" fill="#fff1f2" stroke="#fda4af"/>
+        <text x="708" y="228" text-anchor="middle" font-size="11" font-weight="600" fill="#be123c">Headless Chrome + Three.js / Canvas</text>
+
+        <rect x="598" y="246" width="220" height="28" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="708" y="264" text-anchor="middle" font-size="11" font-weight="600" fill="#047857">FFmpeg H.264 + AAC &rarr; Upload MP4</text>
+
+        <!-- Arrows (routed cleanly without crossing boxes) -->
+        <line x1="166" y1="130" x2="206" y2="130" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowBlue)"/>
+        <line x1="206" y1="175" x2="166" y2="175" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowBlue)"/>
+        <line x1="374" y1="135" x2="408" y2="135" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrowPurple)"/>
+        <line x1="408" y1="170" x2="374" y2="170" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrowPurple)"/>
+        <path d="M 582 62 L 474 62 L 474 42 L 292 42 L 292 50" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrowGreen)"/>
+        <path d="M 582 260 L 473 260 L 473 236" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrowGreen)"/>
+        <rect x="404" y="32" width="142" height="16" rx="4" fill="#ecfdf5" stroke="#6ee7b7"/>
+        <text x="475" y="43" text-anchor="middle" font-size="9" font-weight="700" fill="#047857">Poll jobs &amp; send heartbeat</text>
+      </svg>
+    </div>
+
+    <!-- SECTION 3: TECHNOLOGIES USED -->
+    <div class="sec-head">
+      <span class="sec-num bg-emerald">3</span>
+      <h2>Technologies Used <span class="c-emerald">(Complete Stack Breakdown)</span></h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-top">
+          <h3 class="c-blue">Web Frontend &amp; Cloud Backend</h3>
+          <span class="tag tag-blue">webapp/</span>
+        </div>
+        <ul class="clean">
+          <li><strong>Next.js 16 (App Router) &amp; React 19:</strong> Server-rendered authentication check + interactive mobile studio UI (<code>StudioClient.tsx</code>).</li>
+          <li><strong>TypeScript 5.7:</strong> Strong typing for jobs, styles, durations, voices, and API contracts (<code>src/lib/types.ts</code>).</li>
+          <li><strong>Vercel Blob (<code>@vercel/blob ^2.0.0</code>):</strong> Stores JSON job states, worker heartbeat timestamp, JPEG covers, and final MP4 videos.</li>
+          <li><strong>Vercel Functions &amp; Observability:</strong> Custom metrics via <code>@vercel/functions</code> (<code>jobs.created</code>, <code>jobs.completed</code>).</li>
+          <li><strong>Timing-Safe Auth:</strong> Constant-time comparison (<code>timingSafeEqual</code>) for <code>APP_PASSCODE</code> PIN cookies and <code>WORKER_SECRET</code> headers.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <h3 class="c-purple">Local AI Voice &amp; Speech Alignment</h3>
+          <span class="tag tag-purple">scripts/</span>
+        </div>
+        <ul class="clean">
+          <li><strong>Python 3.10+ Virtual Environment:</strong> Isolated environment in <code>~/.faceless-shorts/venv</code> managed by <code>scripts/setup.sh</code>.</li>
+          <li><strong>Kokoro-82M (<code>kokoro-onnx</code>, Apache-2.0):</strong> Generates natural narration WAVs completely offline using <code>kokoro-v1.0.onnx</code> and <code>voices-v1.0.bin</code> (~340 MB).</li>
+          <li><strong>Faster-Whisper (<code>small.en</code> INT8, MIT):</strong> Transcribes generated narration back to exact per-word start/end timestamps (~0.5 GB model).</li>
+          <li><strong>Sentence-to-Cut Alignment:</strong> <code>voice.py</code> speaks whole sentences cleanly for natural tone, then maps visual cuts onto exact pauses; <code>words.py</code> aligns script spelling using <code>SequenceMatcher</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <h3 class="c-rose">2D / 3D Animation &amp; Video Capture</h3>
+          <span class="tag tag-rose">styles/*/example/</span>
+        </div>
+        <ul class="clean">
+          <li><strong>HTML5 2D Canvas Engine:</strong> High-DPI deterministic frame renderer drawing vector characters, x-ray overlays, maps, and yellow-highlighted captions at <code>1080&times;1920</code>.</li>
+          <li><strong>Three.js + Postprocessing:</strong> Real 3D geometry, RoomEnvironment PBR lighting, EffectComposer, Bokeh depth-of-field, and UnrealBloom shaders for 3D styles.</li>
+          <li><strong>Headless Chrome via WebSocket CDP:</strong> <code>capture.mjs</code> launches Chrome with DevTools Protocol, steps simulation frame-by-frame (no real-time frame drops!), and grabs raw JPEG frames.</li>
+          <li><strong>FFmpeg (H.264 + AAC):</strong> Stitches 30 fps frame streams with mixed audio into fast-start <code>MP4</code> videos.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-top">
+          <h3 class="c-amber">Procedural Audio &amp; Optional Publishing</h3>
+          <span class="tag tag-amber">tools/mix.py &amp; Zapier</span>
+        </div>
+        <ul class="clean">
+          <li><strong>NumPy &amp; SciPy Audio Synthesis:</strong> <code>mix.py</code> generates sound effects in code (<code>whoosh</code>, <code>slide</code>, <code>pop</code>, <code>plop</code>, <code>boing</code>, <code>sizzle</code>, <code>thud</code>, <code>tock</code>, <code>alarm</code>) &mdash; zero external audio samples needed.</li>
+          <li><strong>Automatic Audio Ducking:</strong> Smoothly lowers background music bed beneath speech frequencies while shaping effects with Butterworth filters under 5 kHz.</li>
+          <li><strong>GitHub + Vercel CI/CD:</strong> Repository linked to Vercel with Root Directory set to <code>webapp</code>.</li>
+          <li><strong>Optional YouTube Publishing:</strong> Can upload rendered Shorts directly via Zapier YouTube integration after confirming title and visibility.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- SECTION 4: GRAPHIC 2 - RENDERING PIPELINE -->
+    <div class="sec-head">
+      <span class="sec-num bg-cyan">4</span>
+      <h2>How Video Generation Works <span class="c-cyan">(7-Stage Pipeline)</span></h2>
+    </div>
+
+    <div class="diagram-box">
+      <div class="diagram-title">Figure 2 &mdash; Step-by-Step Pipeline from Topic Prompt to Downloadable MP4</div>
+      <svg viewBox="0 0 860 170" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="7-Stage Rendering Pipeline">
+        <defs>
+          <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+
+        <!-- Step 1 -->
+        <rect x="8" y="24" width="106" height="122" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <circle cx="61" cy="24" r="11" fill="#2563eb"/><text x="61" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">1</text>
+        <text x="61" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1e40af">Queue Job</text>
+        <text x="61" y="74" text-anchor="middle" font-size="10" fill="#334155">Phone submits</text>
+        <text x="61" y="88" text-anchor="middle" font-size="10" fill="#334155">topic, style,</text>
+        <text x="61" y="102" text-anchor="middle" font-size="10" fill="#334155">duration &amp; voice</text>
+        <text x="61" y="128" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2563eb">5% queued</text>
+
+        <!-- Step 2 -->
+        <rect x="130" y="24" width="106" height="122" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+        <circle cx="183" cy="24" r="11" fill="#7c3aed"/><text x="183" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">2</text>
+        <text x="183" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#5b21b6">Script &amp; Shots</text>
+        <text x="183" y="74" text-anchor="middle" font-size="10" fill="#334155">templates.mjs</text>
+        <text x="183" y="88" text-anchor="middle" font-size="10" fill="#334155">writes script.json</text>
+        <text x="183" y="102" text-anchor="middle" font-size="10" fill="#334155">&amp; src/shots.js</text>
+        <text x="183" y="128" text-anchor="middle" font-size="9.5" font-weight="700" fill="#7c3aed">12% scripting</text>
+
+        <!-- Step 3 -->
+        <rect x="252" y="24" width="106" height="122" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.8"/>
+        <circle cx="305" cy="24" r="11" fill="#0891b2"/><text x="305" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">3</text>
+        <text x="305" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0e7490">Kokoro + Whisper</text>
+        <text x="305" y="74" text-anchor="middle" font-size="10" fill="#334155">voice.py makes</text>
+        <text x="305" y="88" text-anchor="middle" font-size="10" fill="#334155">narration.wav;</text>
+        <text x="305" y="102" text-anchor="middle" font-size="10" fill="#334155">words.py timestamps</text>
+        <text x="305" y="128" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0891b2">25% voicing</text>
+
+        <!-- Step 4 -->
+        <rect x="374" y="24" width="106" height="122" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+        <circle cx="427" cy="24" r="11" fill="#d97706"/><text x="427" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">4</text>
+        <text x="427" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">Check &amp; Mix</text>
+        <text x="427" y="74" text-anchor="middle" font-size="10" fill="#334155">capture check + cues</text>
+        <text x="427" y="88" text-anchor="middle" font-size="10" fill="#334155">then mix.py makes</text>
+        <text x="427" y="102" text-anchor="middle" font-size="10" fill="#334155">48kHz mix.wav</text>
+        <text x="427" y="128" text-anchor="middle" font-size="9.5" font-weight="700" fill="#d97706">50% rendering</text>
+
+        <!-- Step 5 -->
+        <rect x="496" y="24" width="106" height="122" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="1.8"/>
+        <circle cx="549" cy="24" r="11" fill="#e11d48"/><text x="549" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">5</text>
+        <text x="549" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#be123c">Chrome + FFmpeg</text>
+        <text x="549" y="74" text-anchor="middle" font-size="10" fill="#334155">Renders 30fps</text>
+        <text x="549" y="88" text-anchor="middle" font-size="10" fill="#334155">1080&times;1920 frames</text>
+        <text x="549" y="102" text-anchor="middle" font-size="10" fill="#334155">&amp; cover @ 1.2s</text>
+        <text x="549" y="128" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e11d48">65% encoding</text>
+
+        <!-- Step 6 -->
+        <rect x="618" y="24" width="106" height="122" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+        <circle cx="671" cy="24" r="11" fill="#16a34a"/><text x="671" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">6</text>
+        <text x="671" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#15803d">Blob Upload</text>
+        <text x="671" y="74" text-anchor="middle" font-size="10" fill="#334155">Scoped token</text>
+        <text x="671" y="88" text-anchor="middle" font-size="10" fill="#334155">uploads .mp4 &amp;</text>
+        <text x="671" y="102" text-anchor="middle" font-size="10" fill="#334155">cover.jpg to cloud</text>
+        <text x="671" y="128" text-anchor="middle" font-size="9.5" font-weight="700" fill="#16a34a">90% uploading</text>
+
+        <!-- Step 7 -->
+        <rect x="740" y="24" width="112" height="122" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2.2"/>
+        <circle cx="796" cy="24" r="11" fill="#059669"/><text x="796" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">7</text>
+        <text x="796" y="54" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">Ready on Phone</text>
+        <text x="796" y="74" text-anchor="middle" font-size="10" fill="#334155">Play preview in</text>
+        <text x="796" y="88" text-anchor="middle" font-size="10" fill="#334155">browser or tap</text>
+        <text x="796" y="102" text-anchor="middle" font-size="10" fill="#334155">Download MP4</text>
+        <text x="796" y="128" text-anchor="middle" font-size="9.5" font-weight="800" fill="#059669">100% ready</text>
+
+        <!-- Connectors -->
+        <line x1="114" y1="85" x2="127" y2="85" stroke="#475569" stroke-width="1.6" marker-end="url(#arrDark)"/>
+        <line x1="236" y1="85" x2="249" y2="85" stroke="#475569" stroke-width="1.6" marker-end="url(#arrDark)"/>
+        <line x1="358" y1="85" x2="371" y2="85" stroke="#475569" stroke-width="1.6" marker-end="url(#arrDark)"/>
+        <line x1="480" y1="85" x2="493" y2="85" stroke="#475569" stroke-width="1.6" marker-end="url(#arrDark)"/>
+        <line x1="602" y1="85" x2="615" y2="85" stroke="#475569" stroke-width="1.6" marker-end="url(#arrDark)"/>
+        <line x1="724" y1="85" x2="737" y2="85" stroke="#475569" stroke-width="1.6" marker-end="url(#arrDark)"/>
+      </svg>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- SECTION 5: VISUAL GALLERY OF ALL 6 STYLES -->
+    <div class="sec-head">
+      <span class="sec-num bg-rose">5</span>
+      <h2>Visual Style Gallery <span class="c-rose">(Real Renders from Project Code)</span></h2>
+    </div>
+    <p>
+      Every visual style below lives under <code>styles/&lt;style&gt;/</code> with its own reusable kit, palette rules (<code>STYLE.md</code>),
+      and complete example project. These preview sheets were drawn directly by the project's own code engines:
+    </p>
+
+    <div class="gallery-grid">
+      <div class="style-card">
+        <div class="style-img-wrap">
+          <img src="../styles/deep-dive/style-sheet.png" alt="Deep Dive 3D style sheet"/>
+        </div>
+        <div class="style-body">
+          <div class="card-top">
+            <h3 class="c-blue">Deep Dive 3D</h3>
+            <span class="tag tag-purple">3D Three.js</span>
+          </div>
+          <p>Flagship Zack D. Films-inspired 3D sunlit sets, glowing x-ray anatomy, shallow depth of field. Ideal for body &amp; science "What happens if?" explainers.</p>
+        </div>
+      </div>
+
+      <div class="style-card">
+        <div class="style-img-wrap">
+          <img src="../styles/night-file/style-sheet.png" alt="Night File 3D style sheet"/>
+        </div>
+        <div class="style-body">
+          <div class="card-top">
+            <h3 class="c-rose">Night File 3D</h3>
+            <span class="tag tag-purple">3D Three.js</span>
+          </div>
+          <p>Dark atmospheric 3D scenes lit by a single source, faceless silhouettes with crimson accents, typewriter dates, and case-file inserts for mysteries.</p>
+        </div>
+      </div>
+
+      <div class="style-card">
+        <div class="style-img-wrap">
+          <img src="../styles/tall-tale/style-sheet.png" alt="Tall Tale 3D style sheet"/>
+        </div>
+        <div class="style-body">
+          <div class="card-top">
+            <h3 class="c-amber">Tall Tale 3D</h3>
+            <span class="tag tag-purple">3D + 2D Hybrid</span>
+          </div>
+          <p>Flat 2D ink-outlined cartoon characters acting inside sunny 3D miniature worlds with dynamic camera motion and single-word punch captions.</p>
+        </div>
+      </div>
+
+      <div class="style-card">
+        <div class="style-img-wrap">
+          <img src="../styles/inside-out/style-sheet.png" alt="Inside Out style sheet"/>
+        </div>
+        <div class="style-body">
+          <div class="card-top">
+            <h3 class="c-cyan">Inside Out</h3>
+            <span class="tag tag-emerald">2D Fast Render</span>
+          </div>
+          <p>Clean flat 2D characters paired with bright cyan x-ray cutaways, bold 1&ndash;3 word captions, and fast comedic or educational cuts.</p>
+        </div>
+      </div>
+
+      <div class="style-card">
+        <div class="style-img-wrap">
+          <img src="../styles/stick-story/style-sheet.png" alt="Stick Story style sheet"/>
+        </div>
+        <div class="style-body">
+          <div class="card-top">
+            <h3 class="c-emerald">Stick Story</h3>
+            <span class="tag tag-emerald">2D Fast Render</span>
+          </div>
+          <p>Expressive stick-figure characters with animated eyes, day/night rooms, and gold step cards tailored for survival &amp; "What would you do?" steps.</p>
+        </div>
+      </div>
+
+      <div class="style-card">
+        <div class="style-img-wrap">
+          <img src="../styles/paper-atlas/style-sheet.png" alt="Paper Atlas style sheet"/>
+        </div>
+        <div class="style-body">
+          <div class="card-top">
+            <h3 class="c-amber">Paper Atlas</h3>
+            <span class="tag tag-emerald">2D Fast Render</span>
+          </div>
+          <p>Tactile cut-paper aesthetic featuring parchment maps, crimson route lines, gold date ribbons, and period silhouettes for historical stories.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 6: API & SECURITY REFERENCE -->
+    <div class="sec-head">
+      <span class="sec-num bg-amber">6</span>
+      <h2>API Endpoints &amp; Security Model <span class="c-amber">(webapp/src/app/api)</span></h2>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Route</th>
+          <th style="width: 11%;">Method</th>
+          <th style="width: 22%;">Authentication</th>
+          <th>Responsibility</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>/api/auth</code></td>
+          <td><code>POST</code></td>
+          <td>Public &rarr; Sets <code>fs_pass</code></td>
+          <td>Validates Studio PIN against <code>APP_PASSCODE</code> using constant-time <code>timingSafeEqual</code> and sets HttpOnly cookie.</td>
+        </tr>
+        <tr>
+          <td><code>/api/jobs</code></td>
+          <td><code>GET</code> / <code>POST</code></td>
+          <td>User PIN (<code>fs_pass</code>)</td>
+          <td>Lists all jobs + worker online status (45s heartbeat window), or queues a new render job (<code>queued</code> at 5%).</td>
+        </tr>
+        <tr>
+          <td><code>/api/jobs/[id]</code></td>
+          <td><code>GET</code> / <code>DELETE</code></td>
+          <td>User PIN (<code>fs_pass</code>)</td>
+          <td>Fetches a single job's status/MP4 URL or removes a job from the Blob store.</td>
+        </tr>
+        <tr>
+          <td><code>/api/worker/heartbeat</code></td>
+          <td><code>POST</code></td>
+          <td><code>x-worker-secret</code></td>
+          <td>Called every 15 seconds by the PC worker; updates <code>worker/heartbeat.json</code> so mobile shows Online/Offline.</td>
+        </tr>
+        <tr>
+          <td><code>/api/worker/next</code></td>
+          <td><code>GET</code></td>
+          <td><code>x-worker-secret</code></td>
+          <td>Polled every 5 seconds; claims the oldest <code>queued</code> job and flips it to <code>scripting</code> (12%).</td>
+        </tr>
+        <tr>
+          <td><code>/api/worker/progress</code></td>
+          <td><code>POST</code></td>
+          <td><code>x-worker-secret</code></td>
+          <td>Updates job status (<code>voicing</code>, <code>rendering</code>, <code>uploading</code>, <code>ready</code>, <code>failed</code>), progress %, and output URLs.</td>
+        </tr>
+        <tr>
+          <td><code>/api/worker/upload-token</code></td>
+          <td><code>POST</code></td>
+          <td><code>x-worker-secret</code></td>
+          <td>Mints a short-lived Vercel Blob client upload token scoped to <code>videos/*</code> or <code>covers/*</code> (max 250 MB).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="page-break"></div>
+
+    <!-- SECTION 7: PROJECT FOLDER STRUCTURE & HOW TO RUN -->
+    <div class="sec-head">
+      <span class="sec-num bg-blue">7</span>
+      <h2>Project Layout &amp; Quick Start Guide <span class="c-blue">(For New Recipients)</span></h2>
+    </div>
+
+    <pre class="tree">faceless-shorts/
+&#9500;&#9472;&#9472; README.md &amp; SKILL.md          # Core engine manual &amp; Claude/AI skill guide
+&#9500;&#9472;&#9472; scripts/                      # Shared local AI + setup automation
+&#9474;   &#9500;&#9472;&#9472; setup.sh &amp; selftest.sh    # Installs ~/.faceless-shorts/venv + Kokoro (~340MB) + Whisper (~0.5GB)
+&#9474;   &#9500;&#9472;&#9472; voice.py                  # Kokoro-82M narration synthesis -&gt; narration.wav + lines.json
+&#9474;   &#9500;&#9472;&#9472; words.py                  # Faster-Whisper word-level timestamp alignment -&gt; words.json
+&#9474;   &#9492;&#9472;&#9472; new_video.sh &amp; estimate.py# Scaffolds projects &amp; timing estimates
+&#9500;&#9472;&#9472; styles/                       # 6 visual style engines (deep-dive..tall-tale)
+&#9474;   &#9492;&#9472;&#9472; &lt;style&gt;/
+&#9474;       &#9500;&#9472;&#9472; STYLE.md              # Palette, animation kit API, camera &amp; caption rules
+&#9474;       &#9500;&#9472;&#9472; style-sheet.png       # Visual style reference frame
+&#9474;       &#9492;&#9472;&#9472; example/              # index.html, src/shots.js, tools/capture.mjs, tools/mix.py
+&#9500;&#9472;&#9472; webapp/                       # Next.js 16 + React 19 Vercel Studio app (Root Directory on Vercel)
+&#9474;   &#9492;&#9472;&#9472; src/
+&#9474;       &#9500;&#9472;&#9472; components/StudioClient.tsx
+&#9474;       &#9500;&#9472;&#9472; lib/{auth,blob-store,types}.ts
+&#9474;       &#9492;&#9472;&#9472; app/api/{auth,jobs,worker}/
+&#9500;&#9472;&#9472; worker/                       # Windows/PC render daemon
+&#9474;   &#9500;&#9472;&#9472; worker.mjs                # Polls Vercel queue, runs Python + Chrome + FFmpeg, uploads MP4
+&#9474;   &#9500;&#9472;&#9472; templates.mjs             # Scales script beats &amp; shots.js to 20s / 35s / 45s / 60s
+&#9474;   &#9500;&#9472;&#9472; start-worker.ps1          # One-line PowerShell launcher
+&#9474;   &#9492;&#9472;&#9472; .env.example              # Template for VERCEL_APP_URL &amp; WORKER_SECRET (real .env gitignored)
+&#9492;&#9472;&#9472; docs/                         # Downloadable Project Report (.html &amp; .pdf)</pre>
+
+    <div class="callout callout-emerald">
+      <strong class="c-emerald">How Another Developer Runs This Project From Scratch</strong>
+      <ol class="clean" style="margin-top:6px;">
+        <li><strong>Install prerequisites:</strong> Node.js 22+, Python 3.10+, FFmpeg, and Google Chrome.</li>
+        <li><strong>Initialize local AI models:</strong> Run <code>bash scripts/setup.sh</code> (until <code>All set</code>) then <code>bash scripts/selftest.sh</code>.</li>
+        <li><strong>Deploy the web dashboard:</strong> Deploy <code>webapp/</code> to Vercel (with Vercel Blob connected, plus <code>APP_PASSCODE</code> and <code>WORKER_SECRET</code> env vars).</li>
+        <li><strong>Configure &amp; start the PC worker:</strong> Copy <code>worker/.env.example</code> to <code>worker/.env</code>, run <code>npm install</code> inside <code>worker/</code>, and launch <code>.\start-worker.ps1</code>.</li>
+      </ol>
+    </div>
+
+    <div class="footer-note">
+      <span>Faceless Shorts Studio &bull; Technical Project Report</span>
+      <span>Repo: github.com/Tushar-Dewalkar/faceless-shorts &bull; Generated Dec 13, 2026</span>
+    </div>
+
+  </div>
+</body>
+</html>
