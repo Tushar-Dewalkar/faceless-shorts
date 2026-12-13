@@ -93,7 +93,7 @@ async function ensureBucket(): Promise<void> {
       const sb = getSupabase();
       const { error } = await sb.storage.createBucket(BUCKET, {
         public: true,
-        fileSizeLimit: 100 * 1024 * 1024,
+        fileSizeLimit: 50 * 1024 * 1024,
       });
       if (error && !/already exists|duplicate/i.test(error.message)) {
         throw new Error(`Supabase bucket error: ${error.message}`);
