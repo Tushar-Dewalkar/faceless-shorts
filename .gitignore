@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.vercel/
+.env
+.env.*
+!.env.example
+renders/
+review/
+**/data/narration.wav
+**/data/mix.wav
+.DS_Store
+Thumbs.db
