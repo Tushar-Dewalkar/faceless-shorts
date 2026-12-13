@@ -175,7 +175,7 @@ export default function StudioClient({ initialAuthorized }: { initialAuthorized:
             <textarea
               id="topic-input"
               name="topic"
-              placeholder="e.g. What happens if you never sleep? or How one mistake sank a warship"
+              placeholder="e.g. What happens if you never sleep? (supports short topics or full prompts up to 2,000 chars)"
               value={topic}
               onChange={(e) => {
                 setTopic(e.target.value);
@@ -184,7 +184,7 @@ export default function StudioClient({ initialAuthorized }: { initialAuthorized:
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing) return;
               }}
-              maxLength={240}
+              maxLength={2000}
               required
             />
             <span className="hint">

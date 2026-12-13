@@ -41,11 +41,30 @@ function keyBadge(lineText, fallback) {
   return picked.toUpperCase().slice(0, 14);
 }
 
+function splitPromptToLines(promptText) {
+  const byNewline = promptText
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (byNewline.length >= 3) {
+    return byNewline.slice(0, 20);
+  }
+  const byClause = promptText
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(/(?<=[.!?])\s+|,\s+(?=[A-Z0-9])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return byClause.slice(0, 20);
+}
+
 export function buildScript(job) {
-  const subj = cleanSubject(job.topic);
-  const title = job.topic.trim().replace(/\s+/g, ' ');
-  const isQuestion = /\?$/.test(job.topic.trim()) || /^(what|why|how)\b/i.test(job.topic.trim());
-  const hook = isQuestion ? job.topic.trim().replace(/[?!.]*$/, '?') : `Here is what really happens with ${subj}.`;
+  const rawTopic = job.topic.trim();
+  const firstChunk = rawTopic.split(/\r?\n|(?<=[.!?])\s+/)[0].trim();
+  const title = (firstChunk.length > 100 ? firstChunk.slice(0, 97) + '...' : firstChunk).replace(/\s+/g, ' ');
+  const subj = cleanSubject(firstChunk);
+  const isQuestion = /\?$/.test(firstChunk) || /^(what|why|how)\b/i.test(firstChunk);
+  const hook = isQuestion ? firstChunk.replace(/[?!.]*$/, '?') : `Here is what really happens with ${subj}.`;
 
   let rawLines;
   if (job.customLines && job.customLines.trim()) {
@@ -54,6 +73,8 @@ export function buildScript(job) {
       .map((s) => s.trim())
       .filter(Boolean)
       .slice(0, 20);
+  } else if (rawTopic.includes('\n') || rawTopic.length > 180) {
+    rawLines = splitPromptToLines(rawTopic);
   } else {
     const body20 = [
       hook,
