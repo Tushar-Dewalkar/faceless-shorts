@@ -1,7 +1,7 @@
 // Topic-aware script & animated shot generator for all 6 Faceless Shorts styles.
 // Scales narration length to requested duration (20s, 35s, 45s, 60s) and matches
 // visual scenes, props, and wrapped titles to the specific topic & each narration line.
-import { detectTheme, generateTopicLines, pickInsideOutScene } from './topic-scenes.mjs';
+import { detectTheme, generateTopicLines, pickInsideOutScenes } from './topic-scenes.mjs';
 
 function cleanSubject(topic) {
   let s = topic
@@ -118,8 +118,10 @@ export function buildShotsCode(job, script) {
   const theme = detectTheme(`${job.topic} ${script.lines.map((l) => l.text).join(' ')}`);
 
   if (job.style === 'inside-out') {
-    const scenes = script.lines.map((l, i) => pickInsideOutScene(l.text, job.topic, i, script.lines.length));
+    const scenes = pickInsideOutScenes(script.lines, job.topic);
     const scenesJson = JSON.stringify(scenes);
+    const showGerms = theme === 'pillow_hygiene';
+    const isSleepTheme = theme === 'sleep_brain';
 
     return `import { ctx, C, W, H, TAU, clamp, lerp, seg, eo, eio, eob, rnd, rr, circle, ell, line, fillAll, bigText } from './core/lib.js';
 import { L } from './core/timing.js';
@@ -127,6 +129,8 @@ import * as K from './core/kit.js';
 
 const BADGES = ${badgesJson};
 const SCENES = ${scenesJson};
+const SHOW_GERMS = ${showGerms};
+const IS_SLEEP = ${isSleepTheme};
 
 function drawWrappedTitle(text, cx, cy, maxW, baseSize, fill, sc = 1) {
   if (sc <= 0) return;
@@ -153,223 +157,316 @@ function drawWrappedTitle(text, cx, cy, maxW, baseSize, fill, sc = 1) {
   rows.forEach((row, idx) => bigText(row, cx, startY + idx * lh, size, fill, -0.015, sc));
 }
 
-function drawSafeBadge(text, cx, y, sc) {
+function drawSafeBadge(text, cx, y, sc, tx, ty) {
   if (sc <= 0) return;
-  ctx.font = '900 54px Inter';
-  let sz = 54;
-  while (ctx.measureText(text).width > 780 && sz > 34) {
+  ctx.font = '900 50px Inter';
+  let sz = 50;
+  while (ctx.measureText(text).width > 760 && sz > 32) {
     sz -= 4;
     ctx.font = \`900 \${sz}px Inter\`;
   }
-  K.pill(text, cx, y, sz, C.ink, C.white, sc);
+  if (tx != null && ty != null) K.tag(text, cx, y, tx, ty, sz, sc);
+  else K.pill(text, cx, y, sz, C.ink, C.white, sc);
 }
 
-function drawBedroom(lt, t) {
+function drawBedroom(lt, d, t) {
   fillAll('#E9E4DA');
   ctx.fillStyle = '#D5CBB8'; ctx.fillRect(-300, 1500, W + 600, 700);
-  // Night window with stars & crescent moon
-  rr(110, 260, 320, 380, 22); ctx.fillStyle = C.white; ctx.fill();
-  rr(130, 280, 280, 340, 12); ctx.fillStyle = C.navy; ctx.fill();
-  circle(230, 380, 38, C.yellow); circle(248, 372, 34, C.navy);
-  for (let i = 0; i < 6; i++) circle(160 + rnd(i + 1) * 220, 310 + rnd(i + 8) * 240, 3.5, C.white);
-  // Cozy bed & big pillow
-  rr(120, 1080, 840, 280, 26); ctx.fillStyle = '#8C5E3C'; ctx.fill();
-  rr(150, 930, 300, 170, 56); ctx.fillStyle = C.white; ctx.fill();
-  ctx.lineWidth = 8; ctx.strokeStyle = '#D5CFC3'; ctx.stroke();
-  rr(420, 980, 520, 180, 36); ctx.fillStyle = C.shirt; ctx.fill();
-  // Floating dust/oil spots pulsing on pillow
-  for (let i = 0; i < 5; i++) {
-    const px = 210 + i * 44, py = 995 + Math.sin(t * 2 + i) * 14;
-    circle(px, py, 10 + Math.sin(t * 4 + i) * 3, 'rgba(214, 40, 57, 0.45)');
+  // Night window with stars & swaying crescent moon
+  rr(110, 250, 320, 380, 22); ctx.fillStyle = C.white; ctx.fill();
+  rr(130, 270, 280, 340, 12); ctx.fillStyle = C.navy; ctx.fill();
+  const mx = 230 + Math.sin(t * 0.7) * 8;
+  circle(mx, 370, 38, C.yellow); circle(mx + 18, 362, 34, C.navy);
+  for (let i = 0; i < 6; i++) {
+    const twinkle = 2.5 + 1.8 * Math.abs(Math.sin(t * 3 + i));
+    circle(160 + rnd(i + 1) * 220, 300 + rnd(i + 8) * 240, twinkle, C.white);
   }
-  K.man({ x: 740, y: 1120, s: 1.05, arm: K.ARM.mouth, mouth: 'o', eyes: 'wide', brow: 1 });
+  // Bed slides in gently + alarm clock bounces on nightstand
+  const enter = eob(seg(lt, 0, 0.45));
+  const bedX = lerp(-180, 0, eo(seg(lt, 0, 0.38)));
+  ctx.save(); ctx.translate(bedX, 0);
+  rr(110, 1080, 820, 280, 26); ctx.fillStyle = '#8C5E3C'; ctx.fill();
+  rr(140, 930, 300, 170, 56); ctx.fillStyle = C.white; ctx.fill();
+  ctx.lineWidth = 8; ctx.strokeStyle = '#D5CFC3'; ctx.stroke();
+  rr(410, 980, 500, 180, 36); ctx.fillStyle = C.shirt; ctx.fill();
+  if (SHOW_GERMS) {
+    for (let i = 0; i < 6; i++) {
+      const px = 200 + i * 38 + Math.sin(t * 3 + i) * 6, py = 995 + Math.cos(t * 4 + i) * 14;
+      circle(px, py, 9 + Math.sin(t * 5 + i) * 4, 'rgba(214, 40, 57, 0.65)');
+    }
+  } else {
+    // Pulsing bedside alarm clock + floating Zzz
+    const shake = Math.sin(lt * 40) * 5 * Math.max(0, Math.sin(lt * 5));
+    circle(220 + shake, 860, 74 * enter, C.red);
+    circle(220 + shake, 860, 56 * enter, C.white);
+    line([[220 + shake, 860], [220 + shake, 822]], C.ink, 7);
+    line([[220 + shake, 860], [248 + shake, 872]], C.red, 7);
+    for (let i = 0; i < 3; i++) {
+      const ph = (lt * 0.6 + i * 0.33) % 1;
+      ctx.globalAlpha = 1 - ph;
+      bigText('Z', 300 + i * 38 + Math.sin(lt * 3 + i) * 12, 820 - ph * 190, 42 + i * 10, C.navy, -0.1, 1);
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+  const arm = K.armPose(K.ARM.down, K.ARM.mouth, eo(seg(lt, 0.15, 0.65)));
+  const yawnBounce = IS_SLEEP && lt > 0.7 ? Math.sin(lt * 6) * 4 : 0;
+  K.man({
+    x: 730,
+    y: 1120 + yawnBounce,
+    s: 1.08,
+    arm,
+    mouth: lt < 0.35 ? 'flat' : 'o',
+    eyes: lt > 1.2 && IS_SLEEP ? 'closed' : 'wide',
+    brow: eo(seg(lt, 0.25, 0.6)),
+    look: Math.sin(lt * 2.5) * 0.7,
+  });
+  if (lt > 0.4) K.shockLines(730, 720, 125, clamp((lt - 0.4) * 3));
 }
 
-function drawMicrobes(lt, t) {
+function drawMicrobes(lt, d, t) {
   fillAll(C.navy);
-  // Fabric weave threads under zoom lens
-  ctx.strokeStyle = 'rgba(244, 241, 234, 0.14)'; ctx.lineWidth = 22;
   for (let x = -100; x <= W + 100; x += 140) line([[x, -100], [x, H + 100]], 'rgba(244,241,234,0.1)', 22);
   for (let y = -100; y <= H + 100; y += 140) line([[-100, y], [W + 100, y]], 'rgba(244,241,234,0.12)', 22);
-  // Magnifying glass ring
-  ctx.save(); ctx.beginPath(); ctx.arc(540, 960, 410, 0, TAU); ctx.fillStyle = '#152A44'; ctx.fill();
-  ctx.lineWidth = 20; ctx.strokeStyle = C.cyan; ctx.stroke(); ctx.clip();
-  for (let i = 0; i < 12; i++) {
-    const bx = 250 + rnd(i * 3) * 580 + Math.sin(t * 2.2 + i) * 34;
-    const by = 640 + rnd(i * 7) * 620 + Math.cos(t * 1.9 + i * 2) * 34;
-    const r = 24 + rnd(i + 11) * 26;
-    ell(bx, by, r * 1.25, r * 0.9, i % 3 === 0 ? C.red : C.pink, Math.sin(t + i) * 0.5);
+  const lensX = lerp(-400, 540, eo(seg(lt, 0, 0.45)));
+  const lensY = 920 + Math.sin(lt * 2) * 14;
+  ctx.save(); ctx.beginPath(); ctx.arc(lensX, lensY, 390, 0, TAU); ctx.fillStyle = '#152A44'; ctx.fill();
+  ctx.lineWidth = 22; ctx.strokeStyle = C.cyan; ctx.stroke(); ctx.clip();
+  for (let i = 0; i < 14; i++) {
+    const bx = lensX - 280 + rnd(i * 3) * 560 + Math.sin(t * 3.4 + i) * 48;
+    const by = lensY - 280 + rnd(i * 7) * 560 + Math.cos(t * 2.9 + i * 2) * 48;
+    const grow = lerp(0.5, 1.35, eo(seg(lt, 0.2, Math.max(0.8, d * 0.8))));
+    const r = (22 + rnd(i + 11) * 24) * grow;
+    ell(bx, by, r * 1.25, r * 0.9, i % 3 === 0 ? C.red : C.pink, Math.sin(t * 2 + i) * 0.6);
     circle(bx - r * 0.3, by - r * 0.15, 5, C.white);
     circle(bx + r * 0.3, by - r * 0.15, 5, C.white);
   }
   ctx.restore();
-  K.warning(840, 620, 0.55 * eob(seg(lt, 0.1, 0.45)));
+  K.warning(850, 580, 0.58 * eob(seg(lt, 0.35, 0.65)) * (1 + 0.06 * Math.sin(lt * 10)));
 }
 
-function drawWash(lt, t) {
+function drawWash(lt, d, t) {
   fillAll('#DFF5FC');
-  // Sparkling clean circle + bubbles
-  circle(540, 940, 320, C.white);
+  const pop = eob(seg(lt, 0, 0.45));
+  ctx.save(); ctx.translate(540, 900); ctx.rotate(lt * 0.4); ctx.scale(pop, pop);
+  circle(0, 0, 310, C.white);
   ctx.lineWidth = 14; ctx.strokeStyle = C.cyan; ctx.stroke();
-  for (let i = 0; i < 14; i++) {
-    const ph = (t * 0.45 + rnd(i)) % 1;
-    const x = 160 + rnd(i * 5) * 760 + Math.sin(t * 3 + i) * 22;
-    const y = 1380 - ph * 920;
-    circle(x, y, 16 + rnd(i + 2) * 24, 'rgba(79, 209, 232, 0.38)');
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    circle(Math.cos(a) * 240, Math.sin(a) * 240, 26, 'rgba(79,209,232,0.28)');
+  }
+  ctx.restore();
+  for (let i = 0; i < 16; i++) {
+    const ph = (t * 0.55 + rnd(i)) % 1;
+    const x = 140 + rnd(i * 5) * 800 + Math.sin(t * 4 + i) * 28;
+    const y = 1360 - ph * 960;
+    circle(x, y, 16 + rnd(i + 2) * 24, 'rgba(79, 209, 232, 0.42)');
     circle(x - 5, y - 5, 5, C.white);
   }
-  // Big green/cyan check mark
-  circle(540, 940, 140, '#2FA86B');
-  line([[470, 945], [520, 995], [625, 885]], C.white, 26);
-  K.burst(540, 940, 2.2, Math.abs(Math.sin(lt * 3)));
+  const ck = eob(seg(lt, 0.3, 0.7));
+  ctx.save(); ctx.translate(540, 900); ctx.scale(ck, ck);
+  circle(0, 0, 140, '#2FA86B');
+  line([[-70, 5], [-20, 55], [85, -55]], C.white, 26);
+  ctx.restore();
+  K.burst(540, 900, 2.3, clamp(seg(lt, 0.35, 0.7) * Math.abs(Math.sin(lt * 4))));
 }
 
-function drawYawn(lt, t) {
+function drawYawn(lt, d, t) {
   K.room();
-  const stretch = Math.abs(Math.sin(lt * 2.2));
-  const arm = K.armPose(K.ARM.down, K.ARM.wave, eo(seg(lt, 0.1, 0.6)));
-  K.man({ x: 540, y: 1180, s: 1.55, arm, mouth: 'o', eyes: stretch > 0.4 ? 'closed' : 'wide', brow: stretch });
-  K.shockLines(540, 560, 165, stretch);
-  // Cool air stream going into mouth
-  for (let i = 0; i < 4; i++) {
-    const u = (lt * 0.9 + i * 0.25) % 1;
-    circle(lerp(820, 540, u), 780 + Math.sin(u * 6 + i) * 20, 14 * (1 - u * 0.4), C.cyan);
+  const stretch = eo(seg(lt, 0.1, 0.75)) * (0.7 + 0.3 * Math.sin(lt * 3));
+  const arm = K.armPose(K.ARM.down, K.ARM.wave, eo(seg(lt, 0.08, 0.65)));
+  const shake = lt > 0.45 ? Math.sin(lt * 20) * 5 : 0;
+  K.man({ x: 540 + shake, y: 1180, s: 1.55, arm, mouth: lt < 0.25 ? 'flat' : 'o', eyes: stretch > 0.45 ? 'closed' : 'wide', brow: stretch });
+  K.shockLines(540, 560, 170, clamp(stretch * 1.4));
+  for (let i = 0; i < 5; i++) {
+    const u = (lt * 1.1 + i * 0.2) % 1;
+    circle(lerp(860, 540, u), 780 + Math.sin(u * 6 + i) * 26, 15 * (1 - u * 0.35), C.cyan);
   }
 }
 
-function drawLungsXray(lt, t) {
+function drawLungsXray(lt, d, t) {
   K.xray(t);
-  const breath = 0.5 + 0.5 * Math.sin(lt * 3.2);
+  const breath = 0.5 + 0.5 * Math.sin(lt * 3.6);
+  const zoomShift = lerp(0.92, 1.04, eo(seg(lt, 0, 0.6)));
+  ctx.save(); ctx.translate(540, 1140); ctx.scale(zoomShift, zoomShift); ctx.translate(-540, -1140);
   K.man({ x: 540, y: 1140, s: 1.5, xray: true, mouth: 'o', eyes: 'wide', brow: breath });
-  // Dark chest mask + glowing expanding lungs overlay over torso
   ctx.save(); ctx.translate(540, 1070);
   rr(-185, -165, 370, 325, 42); ctx.fillStyle = C.xnavy; ctx.fill();
-  const sc = 1 + breath * 0.12;
+  const sc = 1 + breath * 0.14;
   ctx.scale(sc, sc);
   for (const sd of [-1, 1]) {
-    ell(sd * 92, -10, 76, 114, 'rgba(79, 209, 232, 0.32)', sd * 0.14);
+    ell(sd * 92, -10, 76, 114, 'rgba(79, 209, 232, 0.34)', sd * 0.14);
     ctx.strokeStyle = C.cyan; ctx.lineWidth = 8; ctx.stroke();
   }
   line([[0, -170], [0, -55]], C.cyan, 16);
   line([[0, -55], [-70, -10]], C.cyan, 12);
   line([[0, -55], [70, -10]], C.cyan, 12);
+  for (let i = 0; i < 4; i++) {
+    const u = (lt * 1.3 + i * 0.25) % 1;
+    circle(i % 2 ? -60 * u : 60 * u, lerp(-165, -10, u), 10, C.yellow);
+  }
+  ctx.restore();
   ctx.restore();
 }
 
-function drawBrain(lt, t) {
+function drawBrain(lt, d, t) {
   K.xray(t);
-  // Stylized brain folds + neural sparks + warm temperature bar
-  ctx.save(); ctx.translate(540, 900);
-  const pulse = 1 + 0.04 * Math.sin(lt * 6);
+  const pop = eob(seg(lt, 0, 0.45));
+  const shake = lt > 0.6 ? Math.sin(lt * 55) * 6 * Math.max(0, 1 - (lt - 0.6) * 1.5) : 0;
+  ctx.save(); ctx.translate(500 + shake, 880);
+  const pulse = (1 + 0.05 * Math.sin(lt * 7)) * lerp(0.75, 1.06, pop);
   ctx.scale(pulse, pulse);
   ell(-95, -20, 160, 195, C.pink, -0.15);
   ell(95, -20, 160, 195, C.pinkDark, 0.15);
   ell(0, -40, 210, 155, C.pink);
-  ctx.strokeStyle = C.pinkLight; ctx.lineWidth = 14; ctx.lineCap = 'round';
   for (const [x1, y1, x2, y2] of [[-120, -60, -20, -20], [120, -60, 20, -20], [-90, 50, -10, 80], [90, 50, 10, 80]]) {
     line([[x1, y1], [x2, y2]], C.pinkLight, 14);
   }
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * TAU + t * 1.4;
-    circle(Math.cos(a) * 145, Math.sin(a) * 100 - 20, 14 + Math.sin(t * 7 + i) * 5, i % 2 ? C.yellow : C.cyan);
+  // Firing neural sparks jumping around synapses
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + t * 2.2;
+    const rad = 120 + Math.sin(lt * 6 + i) * 35;
+    circle(Math.cos(a) * rad, Math.sin(a) * (rad * 0.72) - 20, 13 + Math.sin(t * 9 + i) * 6, i % 2 ? C.yellow : C.cyan);
   }
   ctx.restore();
-  // Thermometer / Energy meter
-  rr(880, 620, 44, 480, 22); ctx.fillStyle = C.white; ctx.fill();
-  const hFill = 180 + Math.abs(Math.sin(lt * 2.5)) * 220;
-  rr(888, 1090 - hFill, 28, hFill, 14); ctx.fillStyle = C.red; ctx.fill();
-  circle(902, 1105, 42, C.red);
+  // Animated thermometer shooting smoothly upward
+  const heat = eo(seg(lt, 0.15, Math.max(0.8, d * 0.75)));
+  rr(860, 600, 46, 480, 23); ctx.fillStyle = C.white; ctx.fill();
+  const hFill = 60 + heat * 360;
+  rr(869, 1070 - hFill, 28, hFill, 14); ctx.fillStyle = C.red; ctx.fill();
+  circle(883, 1085, 44, C.red);
+  if (heat > 0.75) K.burst(883, 600, 1.2, (heat - 0.75) * 4);
 }
 
-function drawHeart(lt, t) {
+function drawHeart(lt, d, t) {
   fillAll(C.navy);
-  // ECG grid + animated pulse wave
-  ctx.strokeStyle = 'rgba(79, 209, 232, 0.12)'; ctx.lineWidth = 2;
-  for (let y = 500; y <= 1400; y += 80) line([[0, y], [W, y]], 'rgba(79, 209, 232, 0.1)', 2);
+  for (let y = 500; y <= 1360; y += 80) line([[0, y], [W, y]], 'rgba(79, 209, 232, 0.1)', 2);
   ctx.beginPath();
-  for (let x = 0; x <= W; x += 12) {
-    const u = ((x / W) * 3 - t * 1.2) % 1;
+  const sweep = eo(seg(lt, 0, 0.7));
+  const maxX = W * sweep;
+  for (let x = 0; x <= maxX; x += 12) {
+    const u = ((x / W) * 3 - t * 1.4) % 1;
     const spike = Math.abs(u - 0.5) < 0.06 ? -210 * Math.cos(((u - 0.5) / 0.06) * Math.PI) : 0;
-    const y = 1140 + spike;
+    const y = 1120 + spike;
     x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   }
   ctx.strokeStyle = C.cyan; ctx.lineWidth = 10; ctx.stroke();
-  const beat = Math.pow(Math.abs(Math.sin(lt * 4.5)), 4);
-  K.heart(540, 770, 2.3, beat);
+  const beat = Math.pow(Math.abs(Math.sin(lt * 5.2)), 4);
+  // Expanding pulse ring
+  const ringR = 140 + ((lt * 1.6) % 1) * 190;
+  ctx.save(); ctx.globalAlpha = 1 - ((lt * 1.6) % 1);
+  ctx.beginPath(); ctx.arc(540, 760, ringR, 0, TAU); ctx.strokeStyle = C.red; ctx.lineWidth = 8; ctx.stroke();
+  ctx.restore();
+  K.heart(540, 760, 2.3 * eob(seg(lt, 0, 0.35)), beat);
 }
 
-function drawScreenNight(lt, t) {
+function drawScreenNight(lt, d, t) {
   fillAll(C.navy);
-  // Glowing blue phone screen in dark room
-  rr(370, 560, 340, 590, 44); ctx.fillStyle = '#1E293B'; ctx.fill();
+  const slideUp = lerp(500, 0, eo(seg(lt, 0, 0.45)));
+  const aura = 250 + Math.sin(lt * 6) * 32;
+  circle(540, 780 + slideUp, aura, 'rgba(79, 209, 232, 0.18)');
+  circle(540, 780 + slideUp, aura * 0.7, 'rgba(79, 209, 232, 0.22)');
+  rr(370, 500 + slideUp, 340, 560, 44); ctx.fillStyle = '#1E293B'; ctx.fill();
   ctx.lineWidth = 10; ctx.strokeStyle = '#64748B'; ctx.stroke();
-  rr(394, 600, 292, 500, 24); ctx.fillStyle = C.cyan; ctx.fill();
-  // Blue light glow aura
-  circle(540, 840, 280 + Math.sin(t * 4) * 18, 'rgba(79, 209, 232, 0.18)');
-  K.man({ x: 540, y: 1220, s: 1.05, arm: K.ARM.mouth, mouth: 'flat', eyes: 'wide', look: 0 });
+  rr(394, 540 + slideUp, 292, 470, 24); ctx.fillStyle = C.cyan; ctx.fill();
+  // Animated content lines scrolling on phone screen
+  for (let i = 0; i < 4; i++) {
+    const sy = 590 + slideUp + ((i * 110 - lt * 140) % 420 + 420) % 420;
+    rr(424, sy, 232, 62, 16); ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fill();
+  }
+  const arm = K.armPose(K.ARM.down, K.ARM.mouth, eo(seg(lt, 0.2, 0.7)));
+  K.man({ x: 540, y: 1220, s: 1.02, arm, mouth: lt > 0.6 ? 'o' : 'flat', eyes: 'wide', look: Math.sin(lt * 3) * 0.5 });
 }
 
-function drawEyeZoom(lt, t) {
+function drawEyeZoom(lt, d, t) {
   fillAll('#EAF4F8');
-  // Giant eye opening & blinking smoothly
-  const blink = (lt % 2.4) < 0.14 ? 0.15 : 1;
-  ctx.save(); ctx.translate(540, 920);
+  const openAmt = eob(seg(lt, 0, 0.4));
+  const blink = (lt > 0.7 && (lt % 1.9) < 0.14) ? 0.12 : 1;
+  const lookX = Math.sin(lt * 2.4) * 70;
+  ctx.save(); ctx.translate(540, 880); ctx.scale(openAmt, openAmt);
   ell(0, 0, 360, 190 * blink, C.white);
   ctx.lineWidth = 14; ctx.strokeStyle = C.ink; ctx.stroke();
-  if (blink > 0.3) {
-    circle(Math.sin(t * 1.5) * 45, 0, 125, C.shirt);
-    circle(Math.sin(t * 1.5) * 45, 0, 60 + Math.sin(t * 3) * 10, C.ink);
-    circle(Math.sin(t * 1.5) * 45 + 32, -32, 24, C.white);
+  if (blink > 0.25) {
+    circle(lookX, 0, 125, C.shirt);
+    circle(lookX, 0, 62 + Math.sin(lt * 4) * 12, C.ink);
+    circle(lookX + 34, -34, 24, C.white);
   }
+  ctx.restore();
+  // Blur/strain waves radiating at edges
+  for (const sd of [-1, 1]) {
+    const wave = Math.sin(lt * 8) * 12;
+    K.shockLines(540 + sd * 390, 880 + wave, 40, eo(seg(lt, 0.4, 0.8)));
+  }
+}
+
+function drawClockCal(lt, d, t) {
+  fillAll(C.bg);
+  const drop = eob(seg(lt, 0, 0.45));
+  const shake = lt > 0.42 && lt < 0.7 ? Math.sin(lt * 80) * 14 * (1 - (lt - 0.42) / 0.28) : 0;
+  ctx.save(); ctx.translate(shake, 0);
+  const days = Math.min(7, 1 + Math.floor(lt * 3));
+  K.calendar(340, lerp(-380, 890, drop), 0.62, String(days), 'DAYS', lerp(-0.22, -0.05, drop));
+  const popWatch = eob(seg(lt, 0.2, 0.6));
+  K.stopwatch(760, 890, 0.72 * popWatch, lt * 12);
+  K.arrow(540, 600, 260, 0, eo(seg(lt, 0.35, 0.7)));
   ctx.restore();
 }
 
-function drawClockCal(lt, t) {
-  fillAll(C.bg);
-  K.calendar(340, 900, 0.62, String(Math.min(7, 1 + Math.floor(lt * 2))), 'DAYS', -0.06);
-  K.stopwatch(760, 900, 0.72, lt * 3.5);
-  K.arrow(540, 620, 260, 0, 1);
-}
-
-function drawSpace(lt, t) {
+function drawSpace(lt, d, t) {
   fillAll('#070B19');
-  for (let i = 0; i < 36; i++) {
-    circle(rnd(i * 3) * W, 240 + rnd(i * 9) * 1350, 2 + rnd(i) * 4, C.white);
+  for (let i = 0; i < 38; i++) {
+    const tw = 2 + rnd(i) * 4 + Math.sin(t * 5 + i) * 1.5;
+    circle(rnd(i * 3) * W, 240 + rnd(i * 9) * 1350, Math.max(1, tw), C.white);
   }
-  // Glowing planet / black hole accretion disk
-  ell(540, 920, 360, 110, 'rgba(255, 212, 59, 0.25)', -0.2);
-  circle(540, 920, 165, C.ink);
+  const pop = eob(seg(lt, 0, 0.5));
+  ell(540, 890, 360 * pop, 110 * pop, 'rgba(255, 212, 59, 0.25)', -0.2);
+  circle(540, 890, 165 * pop, C.ink);
   ctx.lineWidth = 14; ctx.strokeStyle = C.yellow; ctx.stroke();
-  circle(540 + Math.cos(t * 1.8) * 290, 920 + Math.sin(t * 1.8) * 90, 34, C.cyan);
+  circle(540 + Math.cos(t * 2.4) * 290, 890 + Math.sin(t * 2.4) * 90, 36, C.cyan);
 }
 
-function drawMoney(lt, t) {
+function drawMoney(lt, d, t) {
   fillAll('#EEF5EC');
-  // Ascending coins & trend arrow
   for (let col = 0; col < 4; col++) {
-    const x = 250 + col * 190, stacks = 3 + col * 2;
+    const x = 250 + col * 190, maxS = 3 + col * 2;
+    const grow = eo(seg(lt, col * 0.12, col * 0.12 + 0.5));
+    const stacks = Math.max(1, Math.round(maxS * grow));
     for (let s = 0; s < stacks; s++) {
-      const y = 1260 - s * 46;
+      const y = 1220 - s * 46;
       ell(x, y, 72, 26, '#E2A61D');
       ell(x, y - 8, 72, 24, C.yellow);
     }
   }
-  line([[180, 1080], [420, 940], [620, 860], [880, 620]], '#1F8E54', 24);
-  circle(880, 620, 24, '#1F8E54');
+  const lineProg = eo(seg(lt, 0.3, 0.9));
+  const endX = lerp(180, 880, lineProg), endY = lerp(1080, 620, lineProg);
+  line([[180, 1080], [endX, endY]], '#1F8E54', 24);
+  circle(endX, endY, 24, '#1F8E54');
 }
 
-function drawMythFact(lt, t) {
+function drawMythFact(lt, d, t) {
   fillAll(C.bg);
-  rr(110, 560, 860, 310, 34); ctx.fillStyle = '#FCE8EA'; ctx.fill();
+  const slam = Math.min(0.8, d * 0.45);
+  const shake = lt > slam && lt < slam + 0.3 ? Math.sin(lt * 90) * 16 * (1 - (lt - slam) / 0.3) : 0;
+  ctx.save(); ctx.translate(shake, 0);
+  const leftSlide = lerp(-900, 0, eo(seg(lt, 0, 0.32)));
+  rr(110 + leftSlide, 540, 860, 290, 34); ctx.fillStyle = '#FCE8EA'; ctx.fill();
   ctx.lineWidth = 8; ctx.strokeStyle = C.red; ctx.stroke();
-  bigText('MYTH', 330, 715, 76, C.red, 0, 1);
-  K.redX(760, 715, 0.38, 1);
-
-  rr(110, 940, 860, 310, 34); ctx.fillStyle = '#E3F8FA'; ctx.fill();
+  bigText('MYTH', 330 + leftSlide, 685, 76, C.red, 0, 1);
+  if (lt > slam) {
+    const xp = seg(lt, slam, slam + 0.22);
+    K.redX(760, 685, lerp(0.85, 0.38, eo(xp)), clamp(xp * 3));
+  }
+  const rightSlide = lerp(900, 0, eo(seg(lt, 0.25, 0.6)));
+  rr(110 + rightSlide, 900, 860, 290, 34); ctx.fillStyle = '#E3F8FA'; ctx.fill();
   ctx.lineWidth = 8; ctx.strokeStyle = C.cyan; ctx.stroke();
-  bigText('FACT', 330, 1095, 76, C.navy, 0, 1);
-  circle(760, 1095, 86, '#2FA86B');
-  line([[715, 1100], [750, 1135], [815, 1060]], C.white, 20);
+  bigText('FACT', 330 + rightSlide, 1045, 76, C.navy, 0, 1);
+  if (lt > slam + 0.25) {
+    const cp = eob(seg(lt, slam + 0.25, slam + 0.55));
+    circle(760, 1045, 86 * cp, '#2FA86B');
+    if (cp > 0.5) line([[715, 1050], [750, 1085], [815, 1010]], C.white, 20);
+    K.burst(760, 1045, 1.5, clamp((lt - (slam + 0.25)) * 2));
+  }
+  ctx.restore();
 }
 
 export function buildShots() {
@@ -383,49 +480,63 @@ export function buildShots() {
   BADGES.forEach((badge, i) => {
     const st = cut(i);
     const kind = SCENES[i] || 'hero_react';
+    const isEnd = i === BADGES.length - 1;
     add({
       id: 'S' + String(i + 1).padStart(2, '0'),
       at: st,
-      cam: [540, kind === 'stomach_acid' || kind === 'bedroom' ? 940 : 900],
-      zoom: i % 2 ? 0.12 : 0.07,
-      note: badge,
+      cam: [540, kind === 'stomach_acid' || kind === 'bedroom' ? 920 : 860],
+      zoom: i % 2 ? 0.2 : 0.1,
+      note: badge + ' (' + kind + ')',
       draw(lt, d, t) {
-        if (kind === 'bedroom') drawBedroom(lt, t);
-        else if (kind === 'microbes') drawMicrobes(lt, t);
-        else if (kind === 'wash') drawWash(lt, t);
-        else if (kind === 'yawn') drawYawn(lt, t);
-        else if (kind === 'lungs_xray') drawLungsXray(lt, t);
-        else if (kind === 'brain') drawBrain(lt, t);
-        else if (kind === 'heart') drawHeart(lt, t);
-        else if (kind === 'screen_night') drawScreenNight(lt, t);
-        else if (kind === 'eye_zoom') drawEyeZoom(lt, t);
-        else if (kind === 'clock_cal') drawClockCal(lt, t);
-        else if (kind === 'space') drawSpace(lt, t);
-        else if (kind === 'money') drawMoney(lt, t);
-        else if (kind === 'myth_fact') drawMythFact(lt, t);
+        if (kind === 'bedroom') drawBedroom(lt, d, t);
+        else if (kind === 'microbes') drawMicrobes(lt, d, t);
+        else if (kind === 'wash') drawWash(lt, d, t);
+        else if (kind === 'yawn') drawYawn(lt, d, t);
+        else if (kind === 'lungs_xray') drawLungsXray(lt, d, t);
+        else if (kind === 'brain') drawBrain(lt, d, t);
+        else if (kind === 'heart') drawHeart(lt, d, t);
+        else if (kind === 'screen_night') drawScreenNight(lt, d, t);
+        else if (kind === 'eye_zoom') drawEyeZoom(lt, d, t);
+        else if (kind === 'clock_cal') drawClockCal(lt, d, t);
+        else if (kind === 'space') drawSpace(lt, d, t);
+        else if (kind === 'money') drawMoney(lt, d, t);
+        else if (kind === 'myth_fact') drawMythFact(lt, d, t);
         else if (kind === 'food_xray') {
           K.xray(t);
           const pos = K.foodAt(eio(seg(lt, 0.1, Math.max(0.4, d - 0.2))));
           K.man({ x: 540, y: 1120, s: 1.5, xray: true, mouth: 'o', eyes: 'wide', brow: 1, inside: [pos[0], pos[1], lt * 2], pulse: Math.abs(Math.sin(lt * 5)) * 0.4 });
         } else if (kind === 'stomach_acid') {
           K.insideStomach(t, 1);
-          K.chomper(380 + Math.sin(lt * 3) * 60, 860, 82, 0.35 + Math.abs(Math.sin(lt * 9)) * 0.45, false);
-          K.chomper(700 - Math.sin(lt * 3) * 60, 960, 74, 0.35 + Math.abs(Math.cos(lt * 9)) * 0.45, true);
+          K.chomper(380 + Math.sin(lt * 4) * 90, 860, 86, 0.35 + Math.abs(Math.sin(lt * 11)) * 0.45, false);
+          K.chomper(700 - Math.sin(lt * 4) * 90, 960, 78, 0.35 + Math.abs(Math.cos(lt * 11)) * 0.45, true);
         } else {
           K.room();
-          const arm = K.armPose(K.ARM.down, i === 0 ? K.ARM.point : i === BADGES.length - 1 ? K.ARM.wave : K.ARM.hip, eo(seg(lt, 0.1, 0.55)));
-          K.man({ x: 540, y: 1180, s: 1.55, arm, mouth: moods[i % moods.length], eyes: eyes[i % eyes.length], brow: i % 2 });
+          const targetPose = i === 0 ? K.ARM.point : isEnd ? K.ARM.wave : K.ARM.hip;
+          const arm = K.armPose(K.ARM.down, targetPose, eo(seg(lt, 0.08, 0.55)));
+          const bounce = isEnd ? Math.abs(Math.sin(lt * 5)) * 18 : 0;
+          K.man({
+            x: 540,
+            y: 1180 - bounce,
+            s: 1.55,
+            arm,
+            mouth: isEnd ? 'grin' : moods[i % moods.length],
+            eyes: eyes[i % eyes.length],
+            brow: i % 2,
+            look: Math.sin(lt * 2.5) * 0.6,
+          });
+          if (isEnd) K.burst(780, 620, 1.5, clamp(seg(lt, 0.35, 0.75) * Math.abs(Math.sin(lt * 4))));
         }
 
         if (i === 0) {
           drawWrappedTitle(${titleJson}, 540, 290, 900, 58, C.yellow, eob(seg(lt, 0.05, 0.35)));
         } else {
-          drawSafeBadge(badge, 540, 310, eob(seg(lt, 0.06, 0.32)));
+          const targetY = (kind === 'brain' || kind === 'heart' || kind === 'eye_zoom' || kind === 'microbes' || kind === 'wash' || kind === 'space') ? 540 : null;
+          drawSafeBadge(badge, 540, 310, eob(seg(lt, 0.06, 0.32)), targetY ? 540 : null, targetY);
         }
       },
     });
     cue(st, 'whoosh', { gain: 0.6 });
-    cue(st + 0.12, i === BADGES.length - 1 ? 'sparkle' : kind === 'microbes' || kind === 'myth_fact' ? 'thud' : i % 2 ? 'pop' : 'plop', { gain: 0.65 });
+    cue(st + 0.12, isEnd ? 'sparkle' : kind === 'microbes' || kind === 'myth_fact' || kind === 'clock_cal' ? 'thud' : i % 2 ? 'pop' : 'plop', { gain: 0.65 });
   });
   return { shots: S, cues: CUES };
 }

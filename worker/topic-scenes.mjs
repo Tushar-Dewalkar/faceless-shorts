@@ -253,71 +253,66 @@ export function generateTopicLines(topic, duration) {
 
 /**
  * Picks a distinct Canvas visual scene name for each narration line in `inside-out`,
- * based on both the line's words and the overall topic theme.
+ * ensuring rich variety and NO consecutive duplicate scenes.
  */
-export function pickInsideOutScene(lineText, topic, idx, total) {
-  const line = lineText.toLowerCase();
-  const full = `${topic} ${lineText}`.toLowerCase();
-
-  if (/\b(swallow|chew|gum|stomach|acid|digest|gut|enzyme|meal)\b/.test(line)) {
-    return /\b(acid|stomach|enzyme|digest)\b/.test(line) ? 'stomach_acid' : 'food_xray';
-  }
-  if (/\b(brain|neuron|cortex|amygdala|memory|temperature|warm|focus|dream|headache)\b/.test(line)) {
-    return 'brain';
-  }
-  if (/\b(dust mite|bacteria|germ|microbe|colony|pore|skin cell|oil|fiber|soaking|sweat|wash|soap|clean|water)\b/.test(line)) {
-    return /\b(wash|swap|fresh|clean|rinse)\b/.test(line) ? 'wash' : 'microbes';
-  }
-  if (/\b(pillow|pillowcase|bed|sheet|sleep|overnight|night|bedroom|dark)\b/.test(line)) {
-    return /\b(phone|screen|scroll|blue light)\b/.test(full) && /\b(phone|screen|light|melatonin)\b/.test(line)
-      ? 'screen_night'
-      : 'bedroom';
-  }
-  if (/\b(lungs|oxygen|air|blood vessel|breath)\b/.test(line)) {
-    return 'lungs_xray';
-  }
-  if (/\b(yawn|jaw|breathing|cooling fan)\b/.test(line)) {
-    return 'yawn';
-  }
-  if (/\b(heart|pulse|blood|adrenaline|caffeine|pump|vessel|cup|energy)\b/.test(line)) {
-    return 'heart';
-  }
-  if (/\b(eye|eyes|blink|retina|tear|vision|lenses)\b/.test(line)) {
-    return 'eye_zoom';
-  }
-  if (/\b(phone|screen|blue light|scroll|app)\b/.test(line)) {
-    return 'screen_night';
-  }
-  if (/\b(minute|hour|day|days|week|month|year|clock|time|twenty|seven|sixty|wait)\b/.test(line)) {
-    return 'clock_cal';
-  }
-  if (/\b(space|planet|orbit|gravity|black hole|sun|star|moon|galaxy|light speed)\b/.test(line)) {
-    return 'space';
-  }
-  if (/\b(bank|money|dollar|fee|interest|debt|saving|price|profit|budget)\b/.test(line)) {
-    return 'money';
-  }
-  if (/\b(myth|wrong|proved|mistake|trick|actually|truth|warning|danger|panic|emergency)\b/.test(line)) {
-    return 'myth_fact';
-  }
-
-  // Fallback rotation conditioned by overall topic theme so no two different themes look alike
+export function pickInsideOutScenes(lines, topic) {
+  const full = `${topic} ${lines.map((l) => l.text).join(' ')}`.toLowerCase();
   const theme = detectTheme(full);
+
   const pools = {
-    pillow_hygiene: ['bedroom', 'microbes', 'wash', 'clock_cal', 'myth_fact'],
-    yawn_breath: ['yawn', 'lungs_xray', 'brain', 'heart', 'myth_fact'],
-    sleep_brain: ['bedroom', 'brain', 'clock_cal', 'screen_night', 'heart'],
-    screen_vision: ['screen_night', 'eye_zoom', 'brain', 'clock_cal', 'myth_fact'],
-    cardio_caffeine: ['heart', 'brain', 'clock_cal', 'myth_fact', 'hero_react'],
-    digestion_water: ['hero_react', 'food_xray', 'stomach_acid', 'clock_cal'],
+    pillow_hygiene: ['bedroom', 'microbes', 'clock_cal', 'myth_fact', 'wash', 'hero_react'],
+    yawn_breath: ['yawn', 'lungs_xray', 'brain', 'heart', 'myth_fact', 'hero_react'],
+    sleep_brain: ['bedroom', 'brain', 'eye_zoom', 'heart', 'clock_cal', 'screen_night', 'wash'],
+    screen_vision: ['screen_night', 'eye_zoom', 'brain', 'clock_cal', 'myth_fact', 'hero_react'],
+    cardio_caffeine: ['heart', 'brain', 'clock_cal', 'myth_fact', 'eye_zoom', 'hero_react'],
+    digestion_water: ['hero_react', 'food_xray', 'stomach_acid', 'myth_fact', 'clock_cal', 'wash'],
     space_cosmos: ['space', 'clock_cal', 'brain', 'myth_fact', 'hero_react'],
     money_finance: ['money', 'clock_cal', 'myth_fact', 'hero_react'],
-    survival_hazard: ['myth_fact', 'clock_cal', 'heart', 'screen_night', 'bedroom'],
-    history_event: ['clock_cal', 'myth_fact', 'space', 'hero_react'],
-    science_general: ['hero_react', 'brain', 'heart', 'clock_cal', 'myth_fact'],
+    survival_hazard: ['screen_night', 'myth_fact', 'clock_cal', 'heart', 'bedroom', 'hero_react'],
+    history_event: ['clock_cal', 'myth_fact', 'money', 'hero_react'],
+    science_general: ['hero_react', 'brain', 'heart', 'clock_cal', 'myth_fact', 'eye_zoom'],
   };
   const pool = pools[theme] || pools.science_general;
-  if (idx === 0) return pool[0];
-  if (idx === total - 1) return pool.includes('wash') ? 'wash' : 'hero_react';
-  return pool[idx % pool.length];
+
+  const pickPreferred = (lineText, idx) => {
+    const line = lineText.toLowerCase();
+    if (/\b(swallow|chew|gum|stomach|acid|digest|gut|enzyme|meal)\b/.test(line)) {
+      return /\b(acid|stomach|enzyme|digest)\b/.test(line) ? 'stomach_acid' : 'food_xray';
+    }
+    if (/\b(prefrontal|amygdala|brain|neuron|cortex|memory|temperature|warm)\b/.test(line)) return 'brain';
+    if (/\b(blur|blurring|focus|eye|eyes|blink|retina|tear|vision|lenses)\b/.test(line)) return 'eye_zoom';
+    if (/\b(heart|pulse|blood|adrenaline|caffeine|pump|vessel|stress|survival)\b/.test(line)) return 'heart';
+    if (/\b(dust mite|bacteria|germ|microbe|colony|pore|skin cell|oil|fiber|soaking|sweat)\b/.test(line)) return 'microbes';
+    if (/\b(wash|swap|fresh|clean|rinse|reset|difference|maintenance)\b/.test(line)) return idx === lines.length - 1 ? 'wash' : 'hero_react';
+    if (/\b(bright light|phone|screen|blue light|scroll|app)\b/.test(line)) return 'screen_night';
+    if (/\b(lungs|oxygen|air|breath)\b/.test(line)) return 'lungs_xray';
+    if (/\b(yawn|jaw|cooling fan)\b/.test(line)) return 'yawn';
+    if (/\b(minute|hour|hours|four|day|days|week|month|year|clock|time|twenty|seven|sixty|wait|tonight)\b/.test(line)) return 'clock_cal';
+    if (/\b(space|planet|orbit|gravity|black hole|sun|star|moon|galaxy|light speed)\b/.test(line)) return 'space';
+    if (/\b(bank|money|dollar|fee|interest|debt|saving|price|profit|budget)\b/.test(line)) return 'money';
+    if (/\b(myth|wrong|proved|mistake|trick|actually|truth|warning|danger|panic|emergency|slams)\b/.test(line)) return 'myth_fact';
+    if (/\b(pillow|pillowcase|bed|sheet|sleep|overnight|night|bedroom|dark|sunrise)\b/.test(line)) return 'bedroom';
+    return pool[idx % pool.length];
+  };
+
+  const chosen = [];
+  for (let i = 0; i < lines.length; i++) {
+    let scene = pickPreferred(lines[i].text, i);
+    const prev = chosen[i - 1];
+    if ((prev && scene === prev) || chosen.slice(-3).includes(scene)) {
+      const recent = new Set(chosen.slice(-4));
+      scene =
+        pool.find((s) => !recent.has(s)) ||
+        pool.find((s) => s !== prev && s !== chosen[i - 2]) ||
+        pool.find((s) => s !== prev) ||
+        'hero_react';
+    }
+    chosen.push(scene);
+  }
+  return chosen;
+}
+
+export function pickInsideOutScene(lineText, topic, idx, total) {
+  const arr = pickInsideOutScenes(Array.from({ length: total }, (_, k) => ({ text: k === idx ? lineText : '' })), topic);
+  return arr[idx];
 }
