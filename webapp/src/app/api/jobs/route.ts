@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { metric } from '@vercel/functions';
 import { isAuthorizedUser } from '@/lib/auth';
-import { getHeartbeat, listJobs, saveJob } from '@/lib/blob-store';
+import { computePipelineMetrics, getHeartbeat, listJobs, reclaimStaleJobs, saveJob } from '@/lib/blob-store';
 import type { RenderJob, ShortDuration, ShortStyle, ShortVoice } from '@/lib/types';
 
 const VALID_STYLES = new Set<ShortStyle>([
@@ -16,12 +16,26 @@ const VALID_STYLES = new Set<ShortStyle>([
 const VALID_DURATIONS = new Set<ShortDuration>([20, 35, 45, 60]);
 const VALID_VOICES = new Set<ShortVoice>(['am_michael', 'am_puck', 'af_heart', 'bm_george', 'af_bella']);
 
+function sanitizeSourceUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim().slice(0, 2048);
+  try {
+    const u = new URL(trimmed);
+    if (u.protocol === 'http:' || u.protocol === 'https:') return u.toString();
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 export async function GET(req: Request) {
   if (!(await isAuthorizedUser(req))) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  const [jobs, worker] = await Promise.all([listJobs(), getHeartbeat()]);
-  return NextResponse.json({ jobs, worker });
+  await reclaimStaleJobs().catch(() => 0);
+  const [jobs, worker] = await Promise.all([listJobs(100), getHeartbeat()]);
+  const metrics = computePipelineMetrics(jobs);
+  return NextResponse.json({ jobs, worker, metrics });
 }
 
 export async function POST(req: Request) {
@@ -35,6 +49,7 @@ export async function POST(req: Request) {
     style?: ShortStyle;
     voice?: ShortVoice;
     customLines?: string;
+    sourceUrl?: string;
   };
 
   const topic = (body.topic || '').trim();
@@ -47,6 +62,7 @@ export async function POST(req: Request) {
   const safeStyle: ShortStyle = body.style && VALID_STYLES.has(body.style) ? body.style : 'inside-out';
   const safeVoice: ShortVoice = body.voice && VALID_VOICES.has(body.voice) ? body.voice : 'am_michael';
   const customLines = (body.customLines || '').trim().slice(0, 4000) || undefined;
+  const sourceUrl = sanitizeSourceUrl(body.sourceUrl);
 
   const job: RenderJob = {
     id: randomUUID().slice(0, 8),
@@ -55,9 +71,12 @@ export async function POST(req: Request) {
     style: safeStyle,
     voice: safeVoice,
     customLines,
+    sourceUrl,
     status: 'queued',
     progress: 5,
-    stepLabel: 'Waiting for your PC worker...',
+    attempts: 0,
+    maxAttempts: 3,
+    stepLabel: 'Waiting for render worker...',
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };

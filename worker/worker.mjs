@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runVideoQa } from './qa.mjs';
 import { buildScript, buildShotsCode } from './templates.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +30,7 @@ const PYTHON =
   process.env.FACELESS_PYTHON ||
   path.join(os.homedir(), '.faceless-shorts', 'venv', 'Scripts', 'python.exe');
 const WORK_DIR = process.env.FACELESS_PROJECTS_DIR || path.join(os.homedir(), 'faceless-shorts');
+const HOSTNAME = os.hostname();
 
 if (!APP_URL || !SECRET) {
   console.error('Missing VERCEL_APP_URL or WORKER_SECRET in worker/.env');
@@ -60,6 +62,7 @@ async function api(route, opts = {}, retries = 3) {
         headers: {
           'Content-Type': 'application/json',
           'x-worker-secret': SECRET,
+          'x-worker-hostname': HOSTNAME,
           ...(opts.headers || {}),
         },
       });
@@ -82,7 +85,9 @@ function run(cmd, args, cwd) {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, { cwd, stdio: 'inherit', shell: false });
     child.on('error', reject);
-    child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} ${args.join(' ')} exited ${code}`))));
+    child.on('exit', (code) =>
+      code === 0 ? resolve() : reject(new Error(`${cmd} ${args.join(' ')} exited ${code}`)),
+    );
   });
 }
 
@@ -119,28 +124,48 @@ async function uploadToStorage(pathname, localFile, contentType) {
 }
 
 async function report(id, patch) {
-  const isFinal = patch.status === 'ready' || patch.status === 'failed';
+  const isFinal =
+    patch.status === 'ready' || patch.status === 'failed' || patch.status === 'cancelled';
   try {
-    await api(
+    const res = await api(
       '/api/worker/progress',
       {
         method: 'POST',
-        body: JSON.stringify({ id, ...patch }),
+        body: JSON.stringify({ id, workerHostname: HOSTNAME, ...patch }),
       },
       isFinal ? 5 : 2,
     );
+    return Boolean(res?.cancelRequested);
   } catch (err) {
     if (isFinal) throw err;
     console.warn(`[worker] non-fatal progress update warning (${patch.status}):`, err.message);
+    return false;
   }
+}
+
+async function abortIfCancelled(jobId, cancelled, timings, jobStart) {
+  if (!cancelled) return false;
+  await report(jobId, {
+    status: 'cancelled',
+    progress: 100,
+    timings,
+    totalRenderMs: Date.now() - jobStart,
+    stepLabel: 'Render cancelled by user.',
+  });
+  console.log(`[worker] Job ${jobId} cancelled cleanly.`);
+  return true;
 }
 
 async function processJob(job) {
   const projName = `web-${job.id}`;
   const projDir = path.join(WORK_DIR, projName);
   const styleExample = path.join(REPO_ROOT, 'styles', job.style, 'example');
+  const jobStart = Date.now();
+  const timings = {};
 
   try {
+    // Stage 1: Script & Shot generation
+    let t0 = Date.now();
     if (fs.existsSync(projDir)) fs.rmSync(projDir, { recursive: true, force: true });
     copyDir(styleExample, projDir);
     fs.mkdirSync(path.join(projDir, 'renders'), { recursive: true });
@@ -151,63 +176,153 @@ async function processJob(job) {
     }
 
     const script = buildScript(job);
-    fs.writeFileSync(path.join(projDir, 'script.json'), JSON.stringify(script, null, 2));
+    if (job.sourceUrl) {
+      script.sources = [`Source URL: ${job.sourceUrl}`, ...(script.sources || [])];
+    }
+    const scriptPath = path.join(projDir, 'script.json');
+    fs.writeFileSync(scriptPath, JSON.stringify(script, null, 2));
     fs.writeFileSync(path.join(projDir, 'src', 'shots.js'), buildShotsCode(job, script));
+    timings.script = Date.now() - t0;
 
-    await report(job.id, {
+    // Stage 2: Voice synthesis (Kokoro TTS)
+    let cancelled = await report(job.id, {
       status: 'voicing',
-      progress: 25,
+      progress: 22,
       title: script.title,
-      stepLabel: 'Generating Kokoro voiceover & Whisper timings...',
+      timings,
+      stepLabel: 'Generating local Kokoro voiceover...',
     });
-    await run(PYTHON, [path.join(REPO_ROOT, 'scripts', 'voice.py'), projDir], REPO_ROOT);
-    await run(PYTHON, [path.join(REPO_ROOT, 'scripts', 'words.py'), projDir], REPO_ROOT);
+    if (await abortIfCancelled(job.id, cancelled, timings, jobStart)) return;
 
-    await report(job.id, {
+    t0 = Date.now();
+    await run(PYTHON, [path.join(REPO_ROOT, 'scripts', 'voice.py'), projDir], REPO_ROOT);
+    timings.voice = Date.now() - t0;
+
+    // Stage 3: Word-level timings (Whisper)
+    cancelled = await report(job.id, {
+      status: 'voicing',
+      progress: 38,
+      timings,
+      stepLabel: 'Extracting word-level timings with Whisper...',
+    });
+    if (await abortIfCancelled(job.id, cancelled, timings, jobStart)) return;
+
+    t0 = Date.now();
+    await run(PYTHON, [path.join(REPO_ROOT, 'scripts', 'words.py'), projDir], REPO_ROOT);
+    timings.words = Date.now() - t0;
+
+    // Stage 4: Scene check & audio mix
+    cancelled = await report(job.id, {
       status: 'rendering',
       progress: 50,
-      stepLabel: 'Mixing audio & checking animation scenes...',
+      timings,
+      stepLabel: 'Checking scenes & mixing voice + music + SFX...',
     });
+    if (await abortIfCancelled(job.id, cancelled, timings, jobStart)) return;
+
+    t0 = Date.now();
     await run('node', ['tools/capture.mjs', 'check'], projDir);
     await run('node', ['tools/capture.mjs', 'cues'], projDir);
     await run(PYTHON, ['tools/mix.py', '.'], projDir);
+    timings.mix = Date.now() - t0;
 
-    await report(job.id, {
+    // Stage 5: Frame capture & MP4 encode
+    cancelled = await report(job.id, {
       status: 'rendering',
-      progress: 65,
-      stepLabel: 'Rendering animated video frames with Chrome & FFmpeg...',
+      progress: 64,
+      timings,
+      stepLabel: 'Rendering animated frames with Chrome & FFmpeg...',
     });
+    if (await abortIfCancelled(job.id, cancelled, timings, jobStart)) return;
+
+    t0 = Date.now();
     const outMp4 = path.join(projDir, 'renders', `${projName}.mp4`);
     await run('node', ['tools/capture.mjs', 'video', outMp4], projDir);
 
     const coverDir = path.join(projDir, 'review', 'cover');
     await run('node', ['tools/capture.mjs', 'frames', 'review/cover', '1.2'], projDir);
-    const coverFiles = fs.existsSync(coverDir) ? fs.readdirSync(coverDir).filter((f) => f.endsWith('.jpg')) : [];
+    const coverFiles = fs.existsSync(coverDir)
+      ? fs.readdirSync(coverDir).filter((f) => f.endsWith('.jpg'))
+      : [];
+    timings.render = Date.now() - t0;
 
-    await report(job.id, {
-      status: 'uploading',
-      progress: 90,
-      stepLabel: 'Uploading MP4 to cloud storage for mobile download...',
+    // Stage 6: Automated Video QA Gate + Contact Sheet
+    cancelled = await report(job.id, {
+      status: 'qa',
+      progress: 82,
+      timings,
+      stepLabel: 'Running FFmpeg QA checks (LUFS, clipping, blank/freeze frames)...',
     });
+    if (await abortIfCancelled(job.id, cancelled, timings, jobStart)) return;
+
+    t0 = Date.now();
+    const contactSheetPath = path.join(projDir, 'review', 'contact-sheet.jpg');
+    let qaReport;
+    let hasContactSheet = false;
+    try {
+      const qaResult = await runVideoQa(outMp4, { contactSheetPath, scriptPath });
+      qaReport = qaResult.report;
+      hasContactSheet = qaResult.contactSheetCreated;
+    } catch (qaErr) {
+      console.warn(`[worker] QA check warning for ${job.id}:`, qaErr.message);
+    }
+    timings.qa = Date.now() - t0;
+
+    // Stage 7: Upload MP4, cover & QA contact sheet
+    cancelled = await report(job.id, {
+      status: 'uploading',
+      progress: 92,
+      timings,
+      qa: qaReport,
+      stepLabel: 'Uploading MP4 & QA contact sheet to storage...',
+    });
+    if (await abortIfCancelled(job.id, cancelled, timings, jobStart)) return;
+
+    t0 = Date.now();
     const videoUrl = await uploadToStorage(`videos/${job.id}.mp4`, outMp4, 'video/mp4');
     let coverUrl;
     if (coverFiles.length) {
-      coverUrl = await uploadToStorage(`covers/${job.id}.jpg`, path.join(coverDir, coverFiles[0]), 'image/jpeg');
+      coverUrl = await uploadToStorage(
+        `covers/${job.id}.jpg`,
+        path.join(coverDir, coverFiles[0]),
+        'image/jpeg',
+      );
     }
+    if (hasContactSheet && qaReport) {
+      const sheetUrl = await uploadToStorage(
+        `qa/${job.id}-sheet.jpg`,
+        contactSheetPath,
+        'image/jpeg',
+      );
+      qaReport = { ...qaReport, contactSheetUrl: sheetUrl };
+    }
+    timings.upload = Date.now() - t0;
 
+    const totalRenderMs = Date.now() - jobStart;
     await report(job.id, {
       status: 'ready',
       progress: 100,
-      stepLabel: 'Video ready to watch & download!',
+      stepLabel: qaReport
+        ? `Ready · QA Score ${qaReport.score}/100 (${qaReport.verdict.toUpperCase()})`
+        : 'Video ready to watch & download!',
       videoUrl,
       coverUrl,
+      qa: qaReport,
+      timings,
+      totalRenderMs,
     });
-    console.log(`[worker] Job ${job.id} ready -> ${videoUrl}`);
+    console.log(
+      `[worker] Job ${job.id} ready in ${(totalRenderMs / 1000).toFixed(1)}s` +
+        (qaReport ? ` | QA ${qaReport.score}/100` : '') +
+        ` -> ${videoUrl}`,
+    );
   } catch (err) {
     console.error(`[worker] Job ${job.id} failed:`, err);
     await report(job.id, {
       status: 'failed',
       progress: 100,
+      timings,
+      totalRenderMs: Date.now() - jobStart,
       stepLabel: 'Render failed',
       error: err instanceof Error ? err.message : String(err),
     }).catch(() => {});
@@ -218,22 +333,25 @@ async function heartbeat() {
   try {
     await api('/api/worker/heartbeat', {
       method: 'POST',
-      body: JSON.stringify({ hostname: os.hostname() }),
+      body: JSON.stringify({ hostname: HOSTNAME }),
     });
   } catch (err) {
     console.error('[worker] heartbeat error:', err.message);
   }
 }
 
-console.log(`[worker] Faceless Shorts PC Worker polling ${APP_URL}`);
+console.log(`[worker] Faceless Shorts PC Worker (${HOSTNAME}) polling ${APP_URL}`);
 await heartbeat();
 setInterval(heartbeat, 30_000);
 
 while (true) {
   try {
-    const { job } = await api('/api/worker/next');
+    const query = encodeURIComponent(HOSTNAME);
+    const { job } = await api(`/api/worker/next?hostname=${query}`);
     if (job) {
-      console.log(`[worker] Claimed job ${job.id}: "${job.topic}" (${job.style}, ${job.duration}s)`);
+      console.log(
+        `[worker] Claimed job ${job.id} (attempt ${job.attempts ?? 1}/${job.maxAttempts ?? 3}): "${job.topic}" (${job.style}, ${job.duration}s)`,
+      );
       await processJob(job);
     }
   } catch (err) {

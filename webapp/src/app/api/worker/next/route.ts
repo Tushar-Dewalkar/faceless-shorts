@@ -1,20 +1,20 @@
 import { NextResponse } from 'next/server';
+import { metric } from '@vercel/functions';
 import { isAuthorizedWorker } from '@/lib/auth';
-import { listJobs, saveJob } from '@/lib/blob-store';
+import { claimNextJob } from '@/lib/blob-store';
 
 export async function GET(req: Request) {
   if (!isAuthorizedWorker(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  const jobs = await listJobs();
-  const next = jobs.filter((j) => j.status === 'queued').sort((a, b) => a.createdAt - b.createdAt)[0];
-  if (!next) return NextResponse.json({ job: null });
+  const url = new URL(req.url);
+  const hostname = (url.searchParams.get('hostname') || req.headers.get('x-worker-hostname') || '')
+    .trim()
+    .slice(0, 120) || undefined;
 
-  const claimed = await saveJob({
-    ...next,
-    status: 'scripting',
-    progress: 12,
-    stepLabel: 'Claimed by PC worker — generating script...',
-  });
+  const claimed = await claimNextJob(hostname);
+  if (claimed) {
+    metric('worker.claimed', 1, { style: claimed.style, attempt: String(claimed.attempts ?? 1) });
+  }
   return NextResponse.json({ job: claimed });
 }

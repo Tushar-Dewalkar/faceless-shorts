@@ -11,7 +11,11 @@ export async function POST(req: Request) {
     contentType?: string;
   };
   const pathname = (body.pathname || '').replace(/[^a-zA-Z0-9._/-]/g, '');
-  if (!pathname || (!pathname.startsWith('videos/') && !pathname.startsWith('covers/'))) {
+  const allowed =
+    pathname.startsWith('videos/') ||
+    pathname.startsWith('covers/') ||
+    pathname.startsWith('qa/');
+  if (!pathname || !allowed || pathname.includes('..')) {
     return NextResponse.json({ error: 'Invalid pathname' }, { status: 400 });
   }
   const upload = await createSignedMediaUpload(pathname);
